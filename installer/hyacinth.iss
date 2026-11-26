@@ -25,7 +25,11 @@ AppPublisher={#MyAppName}
 DefaultDirName={localappdata}\Programs\Hyacinth
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+; 2026-11-27：火绒对「普通权限的新 exe」拦 %TEMP% 解包（Error 5 拒绝访问），
+; 但对**提权进程**放行（实测管理员运行成功）。故改为 admin：
+; 双击 → UAC 确认 → 安装（火绒放行），与常见安装包体验一致。
+; 若不想弹 UAC，用 release\安装.cmd（PowerShell 安装器，无需管理员）。
+PrivilegesRequired=admin
 OutputDir=..\release
 OutputBaseFilename=Hyacinth-Setup-{#MyAppVersion}
 Compression=lzma2/max
