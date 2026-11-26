@@ -24,12 +24,19 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# 找 zip：默认用 release 目录下最新的 hyacinth-portable-*.zip
+# 找 zip：同目录优先（分发包形态），其次仓库 release/ 目录（源码树形态）
 if (-not $ZipPath) {
-  $releaseDir = Join-Path $PSScriptRoot '..\release'
-  $zip = Get-ChildItem (Join-Path $releaseDir 'hyacinth-portable-*.zip') -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  if (-not $zip) { throw "找不到安装包：$releaseDir\hyacinth-portable-*.zip" }
+  $patterns = @(
+    (Join-Path $PSScriptRoot 'hyacinth-portable-*.zip'),
+    (Join-Path $PSScriptRoot '..\release\hyacinth-portable-*.zip')
+  )
+  $zip = $null
+  foreach ($pattern in $patterns) {
+    $zip = Get-ChildItem $pattern -ErrorAction SilentlyContinue |
+      Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($zip) { break }
+  }
+  if (-not $zip) { throw "找不到安装包：同目录或 ..\release\ 下没有 hyacinth-portable-*.zip" }
   $ZipPath = $zip.FullName
 } elseif (-not (Test-Path $ZipPath)) {
   throw "找不到安装包：$ZipPath"
