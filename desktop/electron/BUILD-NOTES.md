@@ -70,28 +70,28 @@ F:\Hyacinth-Electron\
 ```powershell
 # ── ① 物化依赖树（幂等；13.4s）────────────────────────────
 #  从仓库已装好的 .pnpm 解引用成真实文件 + hoisted 展平
-F:\Node\node.exe C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\materialize.mjs `
-   C:\Users\74689\Desktop\Agent\hyacinth `
-   C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\app
+F:\Node\node.exe %USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\materialize.mjs `
+   %USERPROFILE%\Desktop\Agent\hyacinth `
+   %USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\app
 
 # ── ② 扫描 reparse point（跨盘可搬性判据；必须为 0）──────
-powershell -File C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\scan-reparse.ps1 `
-   -Root C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\app
+powershell -File %USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\scan-reparse.ps1 `
+   -Root %USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\app
 
 # ── ③ 组装 DSH 样式包（~17s）────────────────────────────
-powershell -File C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\build-package.ps1
+powershell -File %USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\build-package.ps1
 #   默认输出 F:\Hyacinth-Electron
 
 # ── ④ 跨盘验收（彻底清场+单一实例+完整证据链）────────────
-powershell -File C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\accept-v2.ps1
+powershell -File %USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\accept-v2.ps1
 
 # ── ⑤ 页面取证（CDP :9222）──────────────────────────────
-cd C:\Users\74689\Desktop\Agent\hyacinth
+cd %USERPROFILE%\Desktop\Agent\hyacinth
 F:\Node\node.exe tools-dev\gui\cdp-eval.mjs "document.title"
 F:\Node\node.exe tools-dev\gui\cdp-eval.mjs "typeof window.__hyacinth"
 
 # ── ⑥ 原生窗口截图 ─────────────────────────────────────
-powershell -File C:\Users\74689\Desktop\Agent\hyacinth\tools-dev\gui\shot-window.ps1 `
+powershell -File %USERPROFILE%\Desktop\Agent\hyacinth\tools-dev\gui\shot-window.ps1 `
    -Proc Hyacinth -Out F:\Hyacinth-Electron\logs\shot.png
 ```
 
@@ -227,7 +227,7 @@ PID=33656  exe = F:\Hyacinth-Electron\resources\runtime\node.exe
 **renderer 的 cmdline 证明加载的是包内 asar**：
 ```
 "F:\Hyacinth-Electron\Hyacinth.exe" --type=renderer
-  --user-data-dir="C:\Users\74689\AppData\Roaming\hyacinth-desktop"
+  --user-data-dir="%USERPROFILE%\AppData\Roaming\hyacinth-desktop"
   --app-path="F:\Hyacinth-Electron\resources\app.asar"     ← 包内
   --enable-sandbox --remote-debugging-port=9222 ...
 ```
@@ -251,7 +251,7 @@ PID=33656  exe = F:\Hyacinth-Electron\resources\runtime\node.exe
 
 ### 判据 5 —— 本文件
 
-`C:\Users\74689\Desktop\Agent\hyacinth-electron\BUILD-NOTES.md`
+`%USERPROFILE%\Desktop\Agent\hyacinth-electron\BUILD-NOTES.md`
 
 ---
 
@@ -354,20 +354,20 @@ Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
 ## 8. 附：本次新建/修改的文件
 
 **新建**
-- `C:\Users\74689\Desktop\Agent\hyacinth-electron\BUILD-NOTES.md` —— 本文件
-- `C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\materialize.mjs` —— 依赖物化器（核心工具）
-- `C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\build-package.ps1` —— 组装脚本
-- `C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\scan-reparse.ps1` —— reparse point 扫描
-- `C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\accept-v2.ps1` —— 跨盘验收（最终版）
-- `C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\probe-node.js` —— 运行时能力探针
-- `C:\Users\74689\Desktop\Agent\hyacinth-electron\stage\argv-probe.mjs` —— argv 对照探针
+- `%USERPROFILE%\Desktop\Agent\hyacinth-electron\BUILD-NOTES.md` —— 本文件
+- `%USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\materialize.mjs` —— 依赖物化器（核心工具）
+- `%USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\build-package.ps1` —— 组装脚本
+- `%USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\scan-reparse.ps1` —— reparse point 扫描
+- `%USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\accept-v2.ps1` —— 跨盘验收（最终版）
+- `%USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\probe-node.js` —— 运行时能力探针
+- `%USERPROFILE%\Desktop\Agent\hyacinth-electron\stage\argv-probe.mjs` —— argv 对照探针
 - `F:\Hyacinth-Electron\**` —— **交付产物**
 
 **修改**
-- `C:\Users\74689\Desktop\Agent\hyacinth-desktop\main.js` —— 重写为自包含打包版
+- `%USERPROFILE%\Desktop\Agent\hyacinth-desktop\main.js` —— 重写为自包含打包版
   （路径全走 `process.resourcesPath`；后端改用包内 `runtime\node.exe`；带日志与错误对话框）
-- `C:\Users\74689\Desktop\Agent\hyacinth-desktop\package.json` —— 加 `@electron/asar` devDep（构建期）
-- `C:\Users\74689\Desktop\Agent\hyacinth-desktop\preload.js` —— **未改**（原样复用）
+- `%USERPROFILE%\Desktop\Agent\hyacinth-desktop\package.json` —— 加 `@electron/asar` devDep（构建期）
+- `%USERPROFILE%\Desktop\Agent\hyacinth-desktop\preload.js` —— **未改**（原样复用）
 
 **未触碰**（遵守纪律）
 - 仓库 TS 源码、`dist/`（只读拷贝）、`desktop/native-shell/`、`.zcode/`
