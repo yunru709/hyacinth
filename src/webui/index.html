@@ -1295,6 +1295,25 @@
 
                 <section class="settings-card">
                   <div class="settings-card-header">
+                    <i data-lucide="type" class="w-4 h-4 text-primary"></i>
+                    <h2 class="text-base font-semibold">界面字号</h2>
+                  </div>
+                  <div class="settings-row">
+                    <div class="settings-row-stack">
+                      <span class="settings-label">字号倍率</span>
+                      <span class="settings-desc">统一调整界面文字大小（6 档字号令牌同比缩放），聊天区同步生效。保存在浏览器本地，刷新后保留。</span>
+                    </div>
+                    <select id="font-scale-select" class="settings-select" aria-label="界面字号">
+                      <option value="0.85">小（85%）</option>
+                      <option value="1" selected>标准（100%）</option>
+                      <option value="1.1">大（110%）</option>
+                      <option value="1.2">特大（120%）</option>
+                    </select>
+                  </div>
+                </section>
+
+                <section class="settings-card">
+                  <div class="settings-card-header">
                     <i data-lucide="braces" class="w-4 h-4 text-primary"></i>
                     <h2 class="text-base font-semibold">代码高亮配色</h2>
                   </div>
