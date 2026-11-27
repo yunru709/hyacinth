@@ -82,6 +82,15 @@ arch-report/
 __pycache__/
 *.pyc
 
+# 开发工具目录的运行产物（2026-11-27 审计清理）
+# 来历：tools-dev/ 从未进 .gitignore，而 auto-commit 在「无 write/edit 记录」时会
+# 回退 `git add -A` 全量收编 ⇒ bash 探针生成的 .log/.wav 被一轮轮收进仓库。
+# 脚本本身（.mjs/.py/.ps1）保留；日志与测试音频是产物，不入库。
+tools-dev/*.log
+tools-dev/**/*.log
+tools-dev/**/*.wav
+shots/*.log
+
 # 一次性调试产物（2026-11-06 清理）
 # 来历：曾被 auto: pre-turn-* 自动提交误入库，混在仓库根目录里。
 # 均已核对「无任何代码引用」，属纯临时产物：
