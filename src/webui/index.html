@@ -22,6 +22,14 @@
         document.documentElement.setAttribute('data-theme', cachedTheme);
       }
     } catch (e) { /* 隐私模式/禁用 localStorage：忽略，回落到 :root 与 app.js 的默认主题 */ }
+    /* 界面字号预置（防 FOUC）：首帧就按缓存倍率算 --text-*，避免先按 100% 排版再跳变。
+       范围与 app.js 的 FONT_SCALE_MIN/MAX 保持一致。 */
+    try {
+      var cachedScale = parseFloat(localStorage.getItem('hyacinth.uiScale'));
+      if (isFinite(cachedScale) && cachedScale >= 0.8 && cachedScale <= 1.3) {
+        document.documentElement.style.setProperty('--ui-scale', String(cachedScale));
+      }
+    } catch (e) { /* 忽略 */ }
   </script>
   <link rel="icon" type="image/svg+xml" href="/assets/concept-art.svg">
   <link rel="stylesheet" href="/theme.css">
