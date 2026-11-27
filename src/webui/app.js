@@ -7391,6 +7391,47 @@
     else applyTheme('hyacinth');
   }
 
+  // ── 界面字号（--ui-scale 倍率，2026-11-27）──────────────────────────
+  // theme.css 的 6 档 --text-* 都乘这个倍率；壳与聊天 iframe 各自在 documentElement 上设置。
+  const FONT_SCALE_KEY = 'hyacinth.uiScale';
+  const FONT_SCALE_MIN = 0.8;
+  const FONT_SCALE_MAX = 1.3;
+
+  /** 应用字号倍率：写 CSS 变量 + 本地缓存 + 同步聊天 iframe + 回填选择器 */
+  function applyFontScale(scale) {
+    const s = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, Number(scale) || 1));
+    document.documentElement.style.setProperty('--ui-scale', String(s));
+    try { localStorage.setItem(FONT_SCALE_KEY, String(s)); } catch (e) { /* 隐私模式忽略 */ }
+    const sel = $('#font-scale-select');
+    if (sel) sel.value = String(s);
+    // 同步聊天 iframe（同源）：iframe 是独立 document，CSS 变量不会从父文档继承
+    try {
+      document.querySelectorAll('iframe.chat-pane-frame').forEach(function (fr) {
+        try {
+          var d = fr.contentDocument;
+          if (d && d.documentElement) d.documentElement.style.setProperty('--ui-scale', String(s));
+        } catch (_) { /* 跨源/文档未就绪：忽略 */ }
+      });
+    } catch (_) { /* ignore */ }
+  }
+
+  /** 启动时先按本地缓存应用（iframe 内也会执行，保证聊天区同字号） */
+  function initFontScaleFromCache() {
+    let cached = null;
+    try { cached = localStorage.getItem(FONT_SCALE_KEY); } catch (e) { /* ignore */ }
+    applyFontScale(cached || 1);
+  }
+
+  /** 绑定外观面板的字号选择器（存在才绑：embed/其他视图下没有这个控件也正常） */
+  function bindFontScaleSelect() {
+    const sel = $('#font-scale-select');
+    if (!sel) return;
+    sel.addEventListener('change', function () { applyFontScale(sel.value); });
+    let cached = null;
+    try { cached = localStorage.getItem(FONT_SCALE_KEY); } catch (e) { /* ignore */ }
+    if (cached) sel.value = cached;
+  }
+
   // ── 代码高亮配色（与界面主题正交：主题管界面，这里只管代码块）──────
   // ⚠️ 与 src/webui/code-themes.css 是**两处真源**：CSS 里给每个 id 定义变量，
   //    这里给每个 id 定义卡片。新增配色两边都要加，漏 CSS 那处 = 选了没变化。
