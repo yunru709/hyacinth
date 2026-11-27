@@ -9380,6 +9380,9 @@
 
   // 主题：先按本地缓存立即应用（避免加载闪烁），再渲染选择器
   initThemeFromCache();
+  // 界面字号：同样按缓存先应用（壳 + 聊天 iframe 各自生效），再绑定设置项
+  initFontScaleFromCache();
+  bindFontScaleSelect();
   initCodeThemeFromCache();
   renderCodeThemes();
   // 主题目录异步加载：拿不到就用手上的兜底，换肤本身不依赖它
