@@ -1642,12 +1642,14 @@ button:not(:disabled), [role='button'], a, select { cursor: pointer; }
    * 规则：只有这 6 档；新增字号一律引用变量，不再写裸 px。
    * 取值原则：以原有众数为中心（11/12/13 三档占 70%），不整体放大界面。
    */
-  --text-2xs: 10px;   /* 徽章、极小标注、时间戳 */
-  --text-xs: 11px;    /* 元信息、侧栏次级、代码小块 */
-  --text-sm: 12px;    /* 紧凑正文、设置项描述、列表项 */
-  --text-base: 13px;  /* 正文与控件默认（占比最高） */
-  --text-md: 14px;    /* 强调正文、卡片标题 */
-  --text-lg: 16px;    /* 视图标题、空态标题 */
+  /* 2026-11-27：字号加「界面字号」倍率（--ui-scale，默认 1，由 WebUI 外观设置写入）。
+     6 档全部走 calc ⇒ 一个变量统一缩放；壳与聊天 iframe 各自在 documentElement 上设置同一变量。 */
+  --text-2xs: calc(10px * var(--ui-scale, 1));   /* 徽章、极小标注、时间戳 */
+  --text-xs: calc(11px * var(--ui-scale, 1));    /* 元信息、侧栏次级、代码小块 */
+  --text-sm: calc(12px * var(--ui-scale, 1));    /* 紧凑正文、设置项描述、列表项 */
+  --text-base: calc(13px * var(--ui-scale, 1));  /* 正文与控件默认（占比最高） */
+  --text-md: calc(14px * var(--ui-scale, 1));    /* 强调正文、卡片标题 */
+  --text-lg: calc(16px * var(--ui-scale, 1));    /* 视图标题、空态标题 */
 
   /* Spacing / Layout */
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
