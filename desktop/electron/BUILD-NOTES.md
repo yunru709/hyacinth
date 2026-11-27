@@ -286,7 +286,7 @@ PID=33656  exe = F:\Hyacinth-Electron\resources\runtime\node.exe
 ```
 {"lvl":"warn","mod":"security-kernel:mod","msg":"audit append failed",
  "ctx":{"sub":"audit","error":"EPERM: operation not permitted, open
- 'C:\\Users\\74689\\.agent\\audit.jsonl'"}}
+ '%USERPROFILE%\\.agent\\audit.jsonl'"}}
 ```
 - 现象：后端想往 `%USERPROFILE%\.agent\audit.jsonl` 追加审计记录，被拒。
 - 复核：该文件**存在**（257,978 B）、属性仅 `Archive`（非只读、无 reparse point），且**我用 `[IO.File]::Open(...,'ReadWrite','None')` 能正常打开** ⇒ 不是文件权限/占用问题。
