@@ -88,6 +88,34 @@ function kindOfStatus(status: number): ProviderErrorKind {
   return 'unknown';
 }
 
+/**
+ * 发现失败错误（2026-11-30）—— 区分「该服务不支持模型列表」与「其他失败」：
+ *   · 404 / 405 / 501 ⇒ 消息带 `unsupported` 标记（前端据此引导手动添加模型）；
+ *   · 其余按状态码分类（401/403 auth、429 rate_limit、5xx server …）。
+ */
+function discoveryError(url: string, status: number): ProviderError {
+  if (status === 404 || status === 405 || status === 501) {
+    return new ProviderError(
+      `model discovery unsupported: ${url} answered ${status}`,
+      'invalid_request',
+      { status },
+    );
+  }
+  return new ProviderError(
+    `model discovery failed: ${url} answered ${status}`,
+    kindOfStatus(status),
+    { status },
+  );
+}
+
+/** 该错误是否表示「该服务不支持模型列表接口」（前端据此引导手动添加） */
+export function isDiscoveryUnsupported(err: unknown): boolean {
+  return (
+    err instanceof ProviderError &&
+    (err.status === 404 || err.status === 405 || err.status === 501)
+  );
+}
+
 /** 构造请求（URL + headers）—— 供 discover 与测试共用 */
 export function buildRequest(
   protocol: Protocol,
