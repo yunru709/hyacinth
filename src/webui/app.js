@@ -4752,6 +4752,11 @@
       );
       const cur = modelPick.models.find((x) => x.provider === modelPick.provider && x.id === modelPick.model);
       if (cur && cur.reasoningEffort) modelPick.effort = cur.reasoningEffort;
+      // 2026-11-30：声明的档位不含当前 effort ⇒ 回落到第一个支持的档位（off 不回落）
+      if (cur && Array.isArray(cur.thinkingLevels) && cur.thinkingLevels.length
+          && modelPick.effort !== 'off' && !cur.thinkingLevels.includes(modelPick.effort)) {
+        modelPick.effort = cur.thinkingLevels[0];
+      }
       renderModelPickButton();
       renderModelList();
     } catch (e) { /* 断连时保持上次文案，不打断对话 */ }
