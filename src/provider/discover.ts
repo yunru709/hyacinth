@@ -116,7 +116,12 @@ export function isDiscoveryUnsupported(err: unknown): boolean {
   );
 }
 
-/** 构造请求（URL + headers）—— 供 discover 与测试共用 */
+/**
+ * 构造请求（URL + headers）—— 供 discover 与测试共用。
+ *
+ * key 可选（2026-11-30）：Ollama / LM Studio / 本地 vLLM / 内网网关的 `/models`
+ * 不校验密钥，只填 URL 即可。有 key 才带鉴权头，没有就不带（让服务自己决定 401 还是放行）。
+ */
 export function buildRequest(
   protocol: Protocol,
   baseUrl: string,
@@ -125,15 +130,17 @@ export function buildRequest(
 ): { url: string; headers: Record<string, string> } {
   const h: Record<string, string> = { ...headers };
   if (protocol === 'anthropic') {
-    h['x-api-key'] = apiKey;
+    if (apiKey) h['x-api-key'] = apiKey;
     h['anthropic-version'] = '2023-06-01';
     return { url: `${baseUrl}/v1/models`, headers: h };
   }
   if (protocol === 'gemini') {
-    const sep = baseUrl.includes('?') ? '&' : '?';
-    return { url: `${baseUrl}/v1beta/models${sep}key=${encodeURIComponent(apiKey)}`, headers: h };
+    const keyPart = apiKey
+      ? `${baseUrl.includes('?') ? '&' : '?'}key=${encodeURIComponent(apiKey)}`
+      : '';
+    return { url: `${baseUrl}/v1beta/models${keyPart}`, headers: h };
   }
-  h['authorization'] = `Bearer ${apiKey}`;
+  if (apiKey) h['authorization'] = `Bearer ${apiKey}`;
   return { url: `${baseUrl}/models`, headers: h };
 }
 
