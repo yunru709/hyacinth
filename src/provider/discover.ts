@@ -247,10 +247,9 @@ async function fetchModels(
  * 很多 OpenAI 兼容网关的 base 是 `https://host`，`/models` 在 `/v1/models` 下。
  */
 export async function discoverModels(opts: DiscoverOptions): Promise<DiscoveredModel[]> {
-  const { providerType, apiKey } = opts;
-  if (!apiKey) {
-    throw new ProviderError('model discovery requires an API key', 'auth');
-  }
+  const { providerType } = opts;
+  // key 可选（2026-11-30）：本地 / 免鉴权网关只填 URL；有 key 才带鉴权头（见 buildRequest）
+  const apiKey = opts.apiKey ?? '';
   const protocol = protocolOf(providerType);
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const baseUrl = normalizeBaseUrl(opts.baseUrl, protocol);
