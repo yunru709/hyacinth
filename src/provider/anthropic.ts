@@ -117,7 +117,7 @@ export class AnthropicProvider implements Provider {
     // 缺省 anthropic：原生延长思考语法。兼容端点未验证语法时可声明 none（静默不发）。
     this.thinkingStyle = normalizeThinkingStyle(opts.thinkingStyle) ?? 'anthropic';
     this.userId = opts.fields?.userId ?? opts.userId;
-    this.sampling = opts.sampling ?? getModelInfo(this._providerType, this.model)?.sampling; // 三级兜底：激活配置 → 模型目录默认
+    this.sampling = opts.sampling ?? modelInfo?.sampling; // 三级兜底：激活配置 → 模型目录默认
     this.fieldMap = opts.fieldMap;
   }
 
