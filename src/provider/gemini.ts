@@ -101,7 +101,9 @@ export class GeminiProvider implements Provider {
     });
     // 2026-10-02：移除第三层硬编码模型名（'gemini-3.6-flash'）—— 同 anthropic/openai。
     this.model = opts.model?.trim() || 'unknown';
-    this.maxOutputTokens = getModelInfo('gemini', this.model)?.maxOutputTokens ?? 8192;
+    this.modelMeta = opts.modelMeta;
+    const modelInfo = resolveModelInfo('gemini', this.model, opts.modelMeta);
+    this.maxOutputTokens = modelInfo?.maxOutputTokens ?? 8192;
     this.sampling = opts.sampling;
   }
 
