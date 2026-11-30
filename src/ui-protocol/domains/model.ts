@@ -319,6 +319,7 @@ export function createModelDomain(options: ModelDomainOptions): DomainHandler {
             maxOutputTokens: resolved.maxOutputTokens,
             reasoning: !!(resolved.capabilities && resolved.capabilities.thinking),
             reasoningEffort: m.reasoningEffort,
+            thinkingLevels: resolved.thinkingLevels,
             status: m.status,
             cost: resolved.cost
               ? { input: resolved.cost.input, output: resolved.cost.output, cacheRead: resolved.cost.cacheRead }
