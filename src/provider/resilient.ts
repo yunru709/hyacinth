@@ -350,6 +350,9 @@ export class ResilientProvider implements Provider {
         return;
       } catch (error: unknown) {
         const err = error instanceof Error ? error : new Error(String(error));
+        // 2026-11-30 审计修复：记录厂商建议的重试等待（ProviderError.retryAfterMs），
+        // 下一轮退避使用；非 ProviderError 则清空（避免沿用上一条错误的建议）。
+        lastRetryAfterMs = err instanceof ProviderError ? err.retryAfterMs : undefined;
 
         // ── 空闲超时触发 → 转可重试错误（非 AbortError，走重试/降级）──
         if (idleTimedOut) {
@@ -359,7 +362,8 @@ export class ResilientProvider implements Provider {
           if (hasYielded) { this.onFailure(timeoutErr); throw timeoutErr; }
           if (attempt === maxAttempts - 1) { this.onFailure(timeoutErr); throw timeoutErr; }
           if (!isRetryableError(timeoutErr)) { this.onFailure(timeoutErr); throw timeoutErr; }
-          this.onFailure(timeoutErr);
+          // 中间重试不计数熔断（否则一次请求耗尽重试就会把熔断器打开）
+          this.logger.warn('idle timeout, will retry', { attempt });
           continue;
         }
 
@@ -386,8 +390,8 @@ export class ResilientProvider implements Provider {
           throw err;
         }
 
-        // ── Retryable → record failure and loop ─────────────
-        this.onFailure(err);
+        // ── Retryable → loop（不计数熔断：熔断只统计"请求级失败"）──
+        this.logger.warn('retryable error, will retry', { error: err.message, attempt });
       } finally {
         signal?.removeEventListener('abort', forwardOuterAbort);
       }
