@@ -133,6 +133,17 @@ describe('applyWorkspaceFence（主 Agent 工作区围栏）', () => {
       expect(sib, '与额外根同级、但不在其内的真实目录，仍必须拒').toMatch(/outside the workspace root/);
     });
 
+    it('multi_edit 的 searchPath 也受围栏约束（2026-11-30 审计修复）', async () => {
+      const registry = makeFakeRegistry([makeTool('multi_edit', 'M')]);
+      applyWorkspaceFence(registry, root);
+      const wrapped = registry.get('multi_edit')!;
+      const res = await wrapped.execute(
+        { glob: '*.ts', searchPath: outside, old_string: 'a', new_string: 'b' },
+        undefined,
+      );
+      expect(res, 'searchPath 指向工作区外必须被拒').toMatch(/outside the workspace root/);
+    });
+
     it('额外可写根里的 .git 仍拒 —— 不给绕过 .git 的后门', async () => {
       const registry = makeFakeRegistry([makeTool('edit', 'E')]);
       applyWorkspaceFence(registry, root, [extra]);
