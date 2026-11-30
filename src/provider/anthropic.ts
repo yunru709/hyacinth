@@ -101,14 +101,16 @@ export class AnthropicProvider implements Provider {
     // 该层实际不可达（opts.model 由 createProviderFromConfig 填好，已含出厂快照兜底），
     // 留着等于"代码里藏了一份配置"。缺值时应以哨兵显形，而不是静默换一个模型。
     this.model = opts.model?.trim() || 'unknown';
+    this.modelMeta = opts.modelMeta;
     // 模型目录一律按**实例自身厂商类型**查询。
     // AnthropicProvider 同时承载 anthropic / qwen / minimax / mimo 等 Anthropic 协议厂商，
     // 此前这里写死 'anthropic' ⇒ 那些厂商的模型元数据永远查不到，表现为三重静默偏差：
     //   输出上限回落 8192（qwen 实际 131072、MiniMax-M3 是 512000，长回答被腰斩）、
     //   上下文窗口恒报 200000（qwen/MiMo 实际 1M ⇒ 压缩过早）、视觉能力恒为真。
+    const modelInfo = resolveModelInfo(this._providerType, this.model, opts.modelMeta);
     this.maxTokens = opts.maxOutputTokens                         // ① 临时覆盖
       ?? opts.maxTokens                                           // 向后兼容
-      ?? getModelInfo(this._providerType, this.model)?.maxOutputTokens   // ② 本机模型目录
+      ?? modelInfo?.maxOutputTokens                               // ② 模型目录（L1 > L2/L3）
       ?? 8192;                                                     // ③ 兜底
     this.thinkingEnabled = opts.thinkingEnabled ?? false;
     this.thinkingBudget = opts.thinkingBudget ?? 10000;
