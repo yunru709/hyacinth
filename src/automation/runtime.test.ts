@@ -112,3 +112,51 @@ describe('matchRules / runMatchingRules', () => {
     expect(ctx.invokeTool).not.toHaveBeenCalled();
   });
 });
+
+describe('自激防护（2026-11-30 审计修复）', () => {
+  it('出口工具事件不触发任何规则（防 loop 无法停止）', async () => {
+    const rules = [
+      rule({ id: 'wake-on-tool', when: { kind: 'event', event: 'afterToolExecute' } }),
+    ];
+    const ctx: RunnerContext = { invokeTool: vi.fn(), wakeSession: vi.fn() };
+    for (const exitTool of ['finish_goal', 'suspend', 'exit_goal']) {
+      const out = await runMatchingRules(rules, ev(`afterToolExecute:${exitTool}`), ctx);
+      expect(out, `${exitTool} 不应触发规则`).toEqual([]);
+    }
+    expect(ctx.wakeSession).not.toHaveBeenCalled();
+    expect(ctx.invokeTool).not.toHaveBeenCalled();
+  });
+
+  it('普通工具事件仍正常触发（不误伤）', async () => {
+    const rules = [
+      rule({ id: 'r-write', when: { kind: 'event', event: 'afterToolExecute:write' } }),
+    ];
+    const ctx: RunnerContext = { invokeTool: vi.fn(async () => 'ok'), wakeSession: vi.fn() };
+    const out = await runMatchingRules(rules, ev('afterToolExecute:write'), ctx);
+    expect(out).toHaveLength(1);
+  });
+
+  it('同一派发链上同一规则只执行一次（规则→事件→规则的环被掐断）', async () => {
+    let nested = 0;
+    const rules = [
+      rule({
+        id: 'self-loop',
+        when: { kind: 'event', event: 'afterToolExecute' },
+        do: [{ sink: 'invoke', tool: 'say', args: { content: 'x' } }],
+      }),
+    ];
+    const ctx: RunnerContext = {
+      invokeTool: vi.fn(async () => {
+        // 模拟规则动作触发事件 → 再次派发（同一 AsyncLocalStorage 链）
+        nested++;
+        await runMatchingRules(rules, ev('afterToolExecute:write'), ctx);
+        return 'ok';
+      }),
+      wakeSession: vi.fn(),
+    };
+    const out = await runMatchingRules(rules, ev('afterToolExecute:write'), ctx);
+    // 外层执行 1 次；嵌套派发里同一规则被跳过 ⇒ 只发生 1 次工具调用
+    expect(out).toHaveLength(1);
+    expect(nested).toBe(1);
+  });
+});
