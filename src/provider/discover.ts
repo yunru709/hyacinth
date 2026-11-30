@@ -168,14 +168,44 @@ function extractList(body: unknown): Array<Record<string, unknown>> {
   return [];
 }
 
+/** 安全取数字（NaN/Infinity 视为未提供） */
+function num(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+}
+
+/** 安全取布尔 */
+function bool(v: unknown): boolean | undefined {
+  return typeof v === 'boolean' ? v : undefined;
+}
+
+/** 字符串数组（过滤非字符串项） */
+function strList(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = v.filter((x): x is string => typeof x === 'string');
+  return out.length ? out : undefined;
+}
+
+/** 模态列表（只保留已知模态） */
+function modalities(v: unknown): ('text' | 'image' | 'audio' | 'video')[] | undefined {
+  const list = strList(v);
+  if (!list) return undefined;
+  const allowed = new Set(['text', 'image', 'audio', 'video']);
+  const out = list.filter((x): x is 'text' | 'image' | 'audio' | 'video' => allowed.has(x));
+  return out.length ? out : undefined;
+}
+
 /**
  * 解析响应体 → DiscoveredModel[]。
  *
- * 容错（2026-11-30，兼容「未提供标准 /models」的供应商）：
- *   · 字段名：OpenAI `data` / 部分网关 `models` / 直接数组；
- *   · 模型 id：`id` 或 `name`（Gemini 去掉 `models/` 前缀）；
- *   · 元数据：`context_window` / `inputTokenLimit` 等能拿就拿，拿不到留空；
- *   · 空 id 一律丢弃（防污染通道）。
+ * 充分利用各厂商 `/models` 返回的配置（2026-11-30）：
+ *   · 嵌套 limit（OpenRouter/OpenCode）：`{context, input, output}`；
+ *   · capabilities（OpenRouter/OpenCode）：`{tools:{supported}, reasoning:{supported}, structured_output}`；
+ *   · modalities（OpenRouter/OpenCode）：`{input:[...]}`；input_modalities（DeepSeek）：`[...]`；
+ *   · effort（DeepSeek）：`{supported_levels:['low','high','max']}`；
+ *   · cost（OpenRouter/OpenCode）：`{text:{input:{price},output:{price}}}` 或 `{input,output}`；
+ *   · 顶层字段：`context_window` / `max_output_tokens` / `inputTokenLimit` / `outputTokenLimit`。
+ *
+ * 容错：`{data}` / `{models}` / 直接数组；空 id 丢弃；embedding 等非 chat 模型过滤。
  */
 export function parseModels(protocol: Protocol, body: unknown): DiscoveredModel[] {
   const list = extractList(body);
@@ -189,6 +219,37 @@ export function parseModels(protocol: Protocol, body: unknown): DiscoveredModel[
             : '';
       const id = protocol === 'gemini' ? rawId.replace(/^models\//, '') : rawId;
       if (!id) return null;
+
+      const type = typeof m.type === 'string' ? m.type : undefined;
+      // embedding 等非 chat 模型不进选择列表（用户选了也用不了）
+      if (type && type !== 'chat' && type !== 'text') return null;
+
+      const limit = (m.limit ?? {}) as Record<string, unknown>;
+      const caps = (m.capabilities ?? {}) as Record<string, unknown>;
+      const toolsCaps = (caps.tools ?? {}) as Record<string, unknown>;
+      const reasoningCaps = (caps.reasoning ?? {}) as Record<string, unknown>;
+      const effort = (m.effort ?? {}) as Record<string, unknown>;
+      const costRaw = (m.cost ?? {}) as Record<string, unknown>;
+      const textCost = (costRaw.text ?? {}) as Record<string, unknown>;
+      const textInput = (textCost.input ?? {}) as Record<string, unknown>;
+      const textOutput = (textCost.output ?? {}) as Record<string, unknown>;
+      const cacheCost = (textInput.cache ?? {}) as Record<string, unknown>;
+
+      const thinkingLevels = strList(effort.supported_levels);
+      const costInput = num(textInput.price) ?? num(costRaw.input);
+      const costOutput = num(textOutput.price) ?? num(costRaw.output);
+      const costRead = num(cacheCost.read);
+      const costWrite = num(cacheCost.write);
+      const cost =
+        costInput !== undefined || costOutput !== undefined || costRead !== undefined || costWrite !== undefined
+          ? {
+              ...(costInput !== undefined ? { input: costInput } : {}),
+              ...(costOutput !== undefined ? { output: costOutput } : {}),
+              ...(costRead !== undefined ? { cacheRead: costRead } : {}),
+              ...(costWrite !== undefined ? { cacheWrite: costWrite } : {}),
+            }
+          : undefined;
+
       return {
         id,
         name:
@@ -198,17 +259,17 @@ export function parseModels(protocol: Protocol, body: unknown): DiscoveredModel[
               ? m.displayName
               : undefined,
         contextWindow:
-          typeof m.context_window === 'number'
-            ? m.context_window
-            : typeof m.inputTokenLimit === 'number'
-              ? m.inputTokenLimit
-              : undefined,
-        maxOutputTokens:
-          typeof m.max_output_tokens === 'number'
-            ? m.max_output_tokens
-            : typeof m.outputTokenLimit === 'number'
-              ? m.outputTokenLimit
-              : undefined,
+          num(m.context_window) ?? num(limit.context) ?? num(m.inputTokenLimit) ?? num(limit.input),
+        maxOutputTokens: num(m.max_output_tokens) ?? num(limit.output) ?? num(m.outputTokenLimit),
+        input:
+          modalities(m.input_modalities) ??
+          modalities((m.modalities as { input?: unknown } | undefined)?.input),
+        reasoning: bool(reasoningCaps.supported) ?? (thinkingLevels ? true : undefined),
+        thinkingLevels,
+        tools: bool(toolsCaps.supported),
+        structuredOutput: bool(caps.structured_output),
+        cost,
+        type,
       };
     })
     .filter((m): m is DiscoveredModel => m !== null);
