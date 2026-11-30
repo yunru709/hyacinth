@@ -1899,6 +1899,24 @@
     }
   }
 
+  /**
+   * 按厂商声明的思考档位（discover 的 effort.supported_levels）置灰不支持的档位。
+   *
+   * 2026-11-30：此前前端固定六档，deepseek 只支持 low/high/max ⇒ 选 minimal/medium
+   * 会被后端归一化（不报错但误导）。现在按 thinkingLevels 置灰（off 永远可选）。
+   */
+  function applyThinkingLevels(levels) {
+    const supported = Array.isArray(levels) && levels.length ? new Set(levels) : null;
+    $$('input[name="reasoning"]').forEach((r) => {
+      const ok = !supported || r.value === 'off' || supported.has(r.value);
+      r.disabled = !ok;
+      const label = r.closest('label');
+      if (label) label.style.opacity = ok ? '' : '0.4';
+      if (!ok) r.title = '该模型不支持此档位';
+      else r.removeAttribute('title');
+    });
+  }
+
   function updateActiveCard(act) {
     if (!act) return;
     const name = $('#model-active-name');
@@ -1909,6 +1927,8 @@
     if (via) via.textContent = 'via ' + (act.providerLabel || act.provider || '');
     if (id) id.textContent = act.model || '';
     if (ctx) ctx.textContent = act.maxContextTokens ? `上下文 ${fmtTokens(act.maxContextTokens)}` : '';
+    // 思考档位：厂商声明的 supported_levels（discover）⇒ 不支持的置灰
+    applyThinkingLevels(act.thinkingLevels);
   }
 
   function renderProviders(providers) {
