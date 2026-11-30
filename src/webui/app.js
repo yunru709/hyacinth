@@ -2289,6 +2289,8 @@
       document.body.appendChild(addKeyOverlay);
       const q = (sel) => addKeyOverlay.querySelector(sel);
       const close = () => { addKeyOverlay.style.display = 'none'; };
+      // 发现到的模型元数据（id → DiscoveredModel），保存时随通道一起落盘
+      let discoveredById = {};
       addKeyOverlay.addEventListener('click', (e) => { if (e.target === addKeyOverlay) close(); });
       q('[data-ac="close"]').addEventListener('click', close);
       q('[data-ac="cancel"]').addEventListener('click', close);
