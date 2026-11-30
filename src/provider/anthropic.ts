@@ -75,6 +75,8 @@ export class AnthropicProvider implements Provider {
   private userId?: string;
   private sampling?: ProviderSampling;
   private fieldMap?: Partial<Record<keyof ProviderFields, string>>;
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  private modelMeta?: ModelMetaOverride;
 
   constructor(opts: AnthropicProviderOptions = {}) {
     this._providerType = opts.providerType ?? 'anthropic';
