@@ -482,6 +482,10 @@ export class ModelChannelRegistry {
       Object.entries(config).filter(([, v]) => v !== undefined),
     ) as ChannelConfig;
     const merged: ChannelConfig = { ...existing, ...patch };
+    // 2026-11-30：模型变了但没给新 modelMeta ⇒ 清空旧的（防元数据错配）
+    if (patch.model && patch.model !== existing.model && patch.modelMeta === undefined) {
+      delete merged.modelMeta;
+    }
     // provider 未指定时继承 main 通道的 provider
     if (!merged.provider && name !== DEFAULT_CHANNEL) {
       const mainCfg = this.config.channels[DEFAULT_CHANNEL];
