@@ -680,6 +680,8 @@ export class ModelChannelRegistry {
         ...(cfg.maxOutputTokens !== undefined ? { maxOutputTokens: cfg.maxOutputTokens } : {}),
         ...(cfg.fields ? { fields: cfg.fields } : {}),
         ...(cfg.sampling ? { sampling: cfg.sampling } : {}),
+        // L1 优先级：discover 拿到的模型元数据随通道传给 Provider（resolveModelInfo 消费）
+        ...(cfg.modelMeta ? { modelMeta: cfg.modelMeta } : {}),
       };
 
       const provider = ProviderManager.createProviderFromConfig(providerConfig);
