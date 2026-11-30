@@ -4768,6 +4768,12 @@
       await client.request('model.switch', { provider, model });
       modelPick.provider = provider;
       modelPick.model = model;
+      // 2026-11-30：新模型声明的档位若不含当前 effort ⇒ 回落到第一个支持的档位
+      const next = modelPick.models.find((x) => x.provider === provider && x.id === model);
+      if (next && Array.isArray(next.thinkingLevels) && next.thinkingLevels.length
+          && modelPick.effort !== 'off' && !next.thinkingLevels.includes(modelPick.effort)) {
+        modelPick.effort = next.thinkingLevels[0];
+      }
       renderModelPickButton();
       renderModelList();
       refreshState();
