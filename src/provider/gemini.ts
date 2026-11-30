@@ -10,6 +10,7 @@ import type {
 } from '../types.js';
 import type { Provider, ProviderCapabilities } from './interface.js';
 import { getModelInfo } from './catalog.js';
+import { resolveModelInfo, type ModelMetaOverride } from './model-info.js';
 import { sanitizeText, sanitizeStrings } from './sanitize.js';
 import { toProviderError } from './errors.js';
 import type { ProviderSampling } from './fields.js';
