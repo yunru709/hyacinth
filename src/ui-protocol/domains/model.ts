@@ -429,6 +429,7 @@ export function createModelDomain(options: ModelDomainOptions): DomainHandler {
         apiKeyEnv: c.apiKeyEnv,
         baseUrl: c.baseUrl,
         description: c.description,
+        modelMeta: c.modelMeta,
       }));
       return { channels };
     },
