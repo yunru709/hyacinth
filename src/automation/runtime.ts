@@ -26,6 +26,7 @@
  * 每条规则的执行结果都通过 record 回调留痕（收敛点③）。
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { RuleEvent, RunnerContext, RunResult } from './runner.js';
 import { runRule } from './runner.js';
 import type { AutomationRule } from './types.js';
