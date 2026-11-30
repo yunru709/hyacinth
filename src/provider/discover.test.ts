@@ -260,15 +260,15 @@ describe('discoverModels：其他失败形态', () => {
     expect((err as Error).message).toContain('non-JSON');
   });
 
-  it('空 apiKey ⇒ auth 错误（不发请求）', async () => {
-    const fetchMock = stubFetch(async () => jsonResponse({ data: [] }));
-    const err = await discoverModels({
+  it('无 apiKey ⇒ 正常请求（本地/免鉴权网关只填 URL）', async () => {
+    const fetchMock = stubFetch(async () => jsonResponse({ data: [{ id: 'local-model' }] }));
+    const models = await discoverModels({
       providerType: 'openai',
-      baseUrl: 'https://api.openai.com/v1',
-      apiKey: '',
-    }).catch((e: unknown) => e);
-    expect((err as ProviderError).kind).toBe('auth');
-    expect(fetchMock).not.toHaveBeenCalled();
+      baseUrl: 'http://localhost:11434/v1',
+    });
+    expect(models.map((m) => m.id)).toEqual(['local-model']);
+    const [, init] = fetchMock.mock.calls[0];
+    expect((init as RequestInit).headers).not.toHaveProperty('authorization');
   });
 
   it('超时 ⇒ network 错误', async () => {
