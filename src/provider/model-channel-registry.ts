@@ -571,6 +571,11 @@ export class ModelChannelRegistry {
     const persist = opts?.persist !== false;
     const existing = this.config.channels[name];
     const merged = { ...existing, provider, ...(model ? { model } : {}) };
+    // 2026-11-30：切换模型时清空旧 modelMeta —— 元数据绑定的是"某个模型"，
+    // 残留会让 resolveModelInfo 用旧模型的上下文/能力覆盖新模型（静默错配）。
+    if (model && existing?.model !== model) {
+      delete merged.modelMeta;
+    }
     const instance = this.createChannelProviderFromConfig(name, merged);
     if (!instance) {
       throw new Error(`Cannot create provider for channel "${name}" with provider="${provider}"`);
