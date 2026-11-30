@@ -97,6 +97,14 @@ describe('hardDenyCheck（绕过形态全覆盖）', () => {
   });
 });
 
+describe('换行分隔符（2026-11-30 审计修复）', () => {
+  it('换行也是命令分隔符（此前不认 ⇒ cmd\\nrm -rf / 绕过）', () => {
+    const segs = parseCommandSegments('echo ok\nrm -rf /');
+    expect(segs.length).toBe(2);
+    expect(segs[1]).toEqual(['rm', '-rf', '/']);
+  });
+});
+
 describe('expandSegments', () => {
   it('展开 shell 包装的嵌套命令', () => {
     const segs = expandSegments(parseCommandSegments("bash -c 'rm -rf /'"));
