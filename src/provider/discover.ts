@@ -35,7 +35,8 @@ export interface DiscoverOptions {
   providerType: string;
   /** Base URL（可带协议端点后缀，内部会规范化） */
   baseUrl: string;
-  apiKey: string;
+  /** API Key（可选：本地 / 免鉴权网关只填 URL 即可；有 key 才带鉴权头） */
+  apiKey?: string;
   /** 额外请求头（中转网关鉴权等） */
   headers?: Record<string, string>;
   /** 超时毫秒（默认 15000） */
