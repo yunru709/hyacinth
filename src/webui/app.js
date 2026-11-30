@@ -2241,7 +2241,9 @@
     });
   }
 
-  // ── 添加密钥弹层（复用桌面视觉，接 model.upsertChannel）──
+  // ── 配置提供商弹层（2026-11-30：Key + Base URL + 获取模型）──
+  // 兼容旧行为：不填模型时只保存 provider 级密钥（与之前的「添加 API 密钥」一致）。
+  // 新增：点「获取模型」→ model.discover → 勾选/手填 → 每个模型建一个通道。
   let addKeyOverlay = null;
 
   function showAddKeyDialog(presetProvider) {
@@ -2252,24 +2254,31 @@
         'position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;' +
         'background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);';
       addKeyOverlay.innerHTML =
-        '<div style="width:min(420px,92vw);background:var(--hyacinth-card);border:1px solid var(--hyacinth-border);' +
-        'border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;' +
+        '<div style="width:min(460px,92vw);max-height:86vh;overflow:auto;background:var(--hyacinth-card);border:1px solid var(--hyacinth-border);' +
+        'border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;' +
         'box-shadow:0 24px 64px rgba(0,0,0,.4)">' +
         '  <div style="display:flex;align-items:center;justify-content:space-between">' +
-        '    <h3 style="font-size:14px;font-weight:600;color:var(--hyacinth-foreground)">添加 API 密钥</h3>' +
+        '    <h3 style="font-size:14px;font-weight:600;color:var(--hyacinth-foreground)">配置提供商</h3>' +
         '    <button data-ac="close" style="background:none;border:none;color:var(--hyacinth-muted-foreground);cursor:pointer;padding:4px" aria-label="关闭"><i data-lucide="x" class="w-4 h-4"></i></button>' +
         '  </div>' +
         '  <label style="font-size:12px;color:var(--hyacinth-foreground)">提供商</label>' +
         '  <select data-ac="provider" style="height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--hyacinth-border);' +
         '    background:var(--hyacinth-input);color:var(--hyacinth-foreground);font-size:13px">' +
         '    <option value="openai">OpenAI</option><option value="anthropic">Anthropic</option>' +
-        '    <option value="google">Google</option><option value="mistral">Mistral</option>' +
-        '    <option value="cohere">Cohere</option><option value="groq">Groq</option>' +
-        '    <option value="deepseek">DeepSeek</option><option value="qwen">Qwen</option>' +
+        '    <option value="gemini">Gemini</option><option value="deepseek">DeepSeek</option>' +
+        '    <option value="qwen">Qwen</option><option value="groq">Groq</option>' +
+        '    <option value="zhipu">Zhipu</option><option value="compatible">自定义（OpenAI 兼容）</option>' +
         '  </select>' +
+        '  <label style="font-size:12px;color:var(--hyacinth-foreground)">Base URL <span style="color:var(--hyacinth-muted-foreground)">（留空使用默认）</span></label>' +
+        '  <input data-ac="baseUrl" placeholder="https://api.example.com/v1" style="height:32px;padding:0 10px;border-radius:6px;' +
+        '    border:1px solid var(--hyacinth-border);background:var(--hyacinth-input);color:var(--hyacinth-foreground);font-size:13px" />' +
         '  <label style="font-size:12px;color:var(--hyacinth-foreground)">API Key</label>' +
         '  <input data-ac="key" type="password" placeholder="sk-..." style="height:32px;padding:0 10px;border-radius:6px;' +
         '    border:1px solid var(--hyacinth-border);background:var(--hyacinth-input);color:var(--hyacinth-foreground);font-size:13px" />' +
+        '  <button data-ac="discover" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--hyacinth-border);' +
+        '    background:var(--hyacinth-muted);color:var(--hyacinth-foreground);font-size:12px;cursor:pointer">获取模型</button>' +
+        '  <div data-ac="models" style="display:flex;flex-direction:column;gap:2px"></div>' +
+        '  <div data-ac="message" style="font-size:12px;color:var(--hyacinth-muted-foreground);min-height:16px"></div>' +
         '  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:2px">' +
         '    <button data-ac="cancel" style="padding:7px 14px;border-radius:6px;border:1px solid var(--hyacinth-border);' +
         '      background:transparent;color:var(--hyacinth-foreground);font-size:12px;cursor:pointer">取消</button>' +
@@ -2278,28 +2287,115 @@
         '  </div>' +
         '</div>';
       document.body.appendChild(addKeyOverlay);
+      const q = (sel) => addKeyOverlay.querySelector(sel);
       const close = () => { addKeyOverlay.style.display = 'none'; };
       addKeyOverlay.addEventListener('click', (e) => { if (e.target === addKeyOverlay) close(); });
-      addKeyOverlay.querySelector('[data-ac="close"]').addEventListener('click', close);
-      addKeyOverlay.querySelector('[data-ac="cancel"]').addEventListener('click', close);
-      addKeyOverlay.querySelector('[data-ac="save"]').addEventListener('click', () => {
-        const provider = addKeyOverlay.querySelector('[data-ac="provider"]').value;
-        const apiKey = addKeyOverlay.querySelector('[data-ac="key"]').value.trim();
-        if (!apiKey) return;
-        close();
-        client.request('model.upsertChannel', { name: provider, provider, apiKey }).then(() => {
+      q('[data-ac="close"]').addEventListener('click', close);
+      q('[data-ac="cancel"]').addEventListener('click', close);
+
+      // 「获取模型」：按 API 类型 + Base URL + Key 拉厂商模型列表
+      q('[data-ac="discover"]').addEventListener('click', async () => {
+        const provider = q('[data-ac="provider"]').value;
+        const baseUrl = q('[data-ac="baseUrl"]').value.trim();
+        const apiKey = q('[data-ac="key"]').value.trim();
+        const msgEl = q('[data-ac="message"]');
+        const listEl = q('[data-ac="models"]');
+        if (!apiKey) { msgEl.textContent = '请先填写 API Key'; return; }
+        msgEl.textContent = '获取中…';
+        listEl.innerHTML = '';
+        try {
+          const r = await client.request('model.discover', { provider, baseUrl, apiKey });
+          const models = (r && r.models) || [];
+          if (r && r.baseUrl && r.baseUrl !== baseUrl) {
+            q('[data-ac="baseUrl"]').value = r.baseUrl;
+            msgEl.textContent = `已补全为 ${r.baseUrl}`;
+          } else {
+            msgEl.textContent = '';
+          }
+          if (!models.length) {
+            msgEl.textContent = '服务没有列出模型，请手动输入模型名';
+            renderManualInput(listEl);
+            return;
+          }
+          models.forEach((m) => {
+            const row = document.createElement('label');
+            row.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;cursor:pointer;color:var(--hyacinth-foreground)';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = m.id;
+            cb.dataset.modelId = m.id;
+            row.appendChild(cb);
+            const txt = document.createElement('span');
+            const ctx = m.contextWindow ? ` (${Math.round(m.contextWindow / 1024)}K)` : '';
+            txt.textContent = m.id + ctx;
+            row.appendChild(txt);
+            listEl.appendChild(row);
+          });
+        } catch (e) {
+          const msg = (e && e.message) || String(e);
+          if (/unsupported/i.test(msg)) {
+            msgEl.textContent = '该服务未提供模型列表接口，请手动输入模型名';
+            renderManualInput(listEl);
+          } else {
+            msgEl.textContent = '获取失败: ' + msg;
+          }
+        }
+      });
+
+      function renderManualInput(listEl) {
+        listEl.innerHTML = '';
+        const input = document.createElement('input');
+        input.dataset.ac = 'manual';
+        input.placeholder = '模型名，如 gpt-4o';
+        input.style.cssText = 'height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--hyacinth-border);' +
+          'background:var(--hyacinth-input);color:var(--hyacinth-foreground);font-size:13px';
+        listEl.appendChild(input);
+      }
+
+      // 「保存」：provider 级配置 + 每个勾选/手填模型一个通道
+      q('[data-ac="save"]').addEventListener('click', async () => {
+        const provider = q('[data-ac="provider"]').value;
+        const baseUrl = q('[data-ac="baseUrl"]').value.trim();
+        const apiKey = q('[data-ac="key"]').value.trim();
+        const msgEl = q('[data-ac="message"]');
+        if (!apiKey) { msgEl.textContent = '请先填写 API Key'; return; }
+        const checked = Array.from(addKeyOverlay.querySelectorAll('[data-ac="models"] input[type="checkbox"]:checked'))
+          .map((cb) => cb.value);
+        const manualEl = q('[data-ac="manual"]');
+        const manual = manualEl ? manualEl.value.trim() : '';
+        const models = checked.length ? checked : (manual ? [manual] : []);
+        const baseUrlOpt = baseUrl ? { baseUrl } : {};
+        try {
+          // 1) provider 级：密钥 + baseUrl（保持原有「添加密钥」行为）
+          await client.request('model.upsertChannel', { name: provider, provider, apiKey, ...baseUrlOpt });
+          // 2) 每个模型一个通道（name 唯一：provider-modelId，非法字符替换）
+          for (const modelId of models) {
+            const chanName = `${provider}-${modelId}`.replace(/[^A-Za-z0-9._-]/g, '-');
+            await client.request('model.upsertChannel', {
+              name: chanName, provider, model: modelId, apiKey, ...baseUrlOpt,
+            });
+          }
+          // 3) 只选了一个模型 ⇒ 直接切过去
+          if (models.length === 1) {
+            await client.request('model.switch', { provider, model: models[0] });
+          }
+          close();
           loadModel();
-          appendMsg('system', `已保存 ${provider} API 密钥`);
-        }).catch((e) => appendMsg('error', `保存失败: ${e && e.message}`));
+          appendMsg('system', `已保存 ${provider}${models.length ? `（${models.length} 个模型）` : ' API 密钥'}`);
+        } catch (e) {
+          msgEl.textContent = '保存失败: ' + ((e && e.message) || e);
+        }
       });
     }
-    // 预选 provider（来自「配置密钥」按钮）
+    // 每次打开重置状态（provider 预选、清空模型列表/提示）
     if (presetProvider) {
       const sel = addKeyOverlay.querySelector('[data-ac="provider"]');
       if (sel && Array.from(sel.options).some((o) => o.value === presetProvider)) {
         sel.value = presetProvider;
       }
     }
+    addKeyOverlay.querySelector('[data-ac="models"]').innerHTML = '';
+    addKeyOverlay.querySelector('[data-ac="message"]').textContent = '';
     addKeyOverlay.style.display = 'flex';
     if (window.lucide) { try { lucide.createIcons(); } catch (e) { /* ignore */ } }
   }
