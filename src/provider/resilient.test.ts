@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ResilientProvider, isAbortError } from './resilient.js';
 import { FallbackProviderChain } from './fallback.js';
+import { ProviderError } from './errors.js';
 import type { Provider } from './interface.js';
 import type { Message, StreamEvent, ProviderType } from '../types.js';
 
