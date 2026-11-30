@@ -111,6 +111,48 @@ describe('ModelChannelRegistry 持久化语义', () => {
 
     expect(r2.listChannels().find((c) => c.name === 'compression')?.model).toBe('persisted-model');
   });
+
+  it('⑤ setChannelModel 切换模型 ⇒ 旧 modelMeta 清空（防元数据错配）', () => {
+    const registry = newRegistry();
+    registry.upsertChannel('compression', {
+      modelMeta: { contextWindow: 128000, maxOutputTokens: 4096, reasoning: true },
+    });
+    expect(readSaved().channels.compression.modelMeta).toBeTruthy();
+
+    registry.setChannelModel('compression', 'deepseek', 'new-model');
+
+    expect(readSaved().channels.compression.model).toBe('new-model');
+    expect(readSaved().channels.compression.modelMeta).toBeUndefined();
+  });
+
+  it('⑥ upsertChannel 换模型且未传 modelMeta ⇒ 旧 modelMeta 清空', () => {
+    const registry = newRegistry();
+    registry.upsertChannel('compression', {
+      modelMeta: { contextWindow: 128000, maxOutputTokens: 4096 },
+    });
+
+    registry.upsertChannel('compression', { model: 'new-model' });
+
+    const saved = readSaved().channels.compression;
+    expect(saved.model).toBe('new-model');
+    expect(saved.modelMeta).toBeUndefined();
+  });
+
+  it('⑦ upsertChannel 换模型且传了新 modelMeta ⇒ 保留新值', () => {
+    const registry = newRegistry();
+    registry.upsertChannel('compression', {
+      modelMeta: { contextWindow: 128000, maxOutputTokens: 4096 },
+    });
+
+    registry.upsertChannel('compression', {
+      model: 'new-model',
+      modelMeta: { contextWindow: 200000, maxOutputTokens: 8192 },
+    });
+
+    const saved = readSaved().channels.compression;
+    expect(saved.model).toBe('new-model');
+    expect(saved.modelMeta).toMatchObject({ contextWindow: 200000, maxOutputTokens: 8192 });
+  });
 });
 
 /**
