@@ -45,5 +45,15 @@ if (!noGuardian && !process.env[GUARDIAN_ENV]) {
   const { createLogger } = await import('./logging/logger.js');
   const { runCli } = await import('./gateway/cli.js');
   const logger = createLogger('app');
+  // 全局错误兜底（2026-12-01 自检）：Node 15+ 未处理的 Promise rejection 默认会让进程退出。
+  // 常驻 agent 不能因为后台任务（定时器/事件回调）的 rejection 就死掉（会话丢失）。
+  process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled rejection', reason instanceof Error ? reason : undefined);
+  });
+  // uncaughtException：记录后退出（进程状态不可信）；guardian 会重启子进程。
+  process.on('uncaughtException', (err) => {
+    logger.error('Uncaught exception', err);
+    process.exit(1);
+  });
   runCli().catch((err) => logger.error('Unhandled error', err instanceof Error ? err : undefined));
 }
