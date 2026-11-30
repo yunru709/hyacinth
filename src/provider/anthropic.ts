@@ -130,7 +130,7 @@ export class AnthropicProvider implements Provider {
   }
 
   getCapabilities(): ProviderCapabilities {
-    const info = getModelInfo(this._providerType, this.model);
+    const info = resolveModelInfo(this._providerType, this.model, this.modelMeta);
     return {
       toolCalling: true,
       streaming: true,
