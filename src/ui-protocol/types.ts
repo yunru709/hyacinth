@@ -206,6 +206,7 @@ export const UI_METHOD = {
   MODEL_GET_CHANNEL_INFO: 'model.getChannelInfo',
   MODEL_SOURCES: 'model.sources',
   MODEL_GET_ACTIVE: 'model.getActive',
+  MODEL_DISCOVER: 'model.discover',
   MODEL_LIST_LOCAL_MODELS: 'model.listLocalModels',
   MODEL_SET_LOCAL_CONFIG: 'model.setLocalConfig',
   MODEL_LOCAL_START: 'model.localStart',
