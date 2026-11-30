@@ -77,6 +77,8 @@ export interface ProviderView {
   getCapabilities?(): { isLocal?: boolean; maxContextTokens?: number } | undefined;
   /** 设置思考/推理模式（真实 Provider 级，TUI 同源） */
   setThinking?(enabled: boolean, effort?: string | number): void;
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  getModelMeta?(): ModelMetaOverride | undefined;
 }
 
 /** ModelChannelRegistry 结构化接口 */
