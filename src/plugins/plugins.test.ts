@@ -441,7 +441,7 @@ describe('Plugin integration with registries', () => {
     };
 
     api.registerTool(tool);
-    expect(toolRegistry.register).toHaveBeenCalledWith(tool);
+    expect(toolRegistry.register).toHaveBeenCalledWith({ ...tool, source: 'plugin' });
   });
 
   it('plugin registers skill via api', () => {
