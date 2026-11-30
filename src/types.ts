@@ -201,6 +201,20 @@ export interface ProviderConfig {
   fields?: ProviderFields;
   /** 采样参数（temperature/topP/frequencyPenalty/presencePenalty；让配置生效） */
   sampling?: ProviderSampling;
+  /**
+   * 运行时发现的模型元数据（L1 优先级；来自 model.discover 的 /models）。
+   * 内联结构（不 import model-info.ts，避免 types ↔ model-info 类型环）。
+   */
+  modelMeta?: {
+    contextWindow?: number;
+    maxOutputTokens?: number;
+    input?: string[];
+    reasoning?: boolean;
+    thinkingLevels?: string[];
+    tools?: boolean;
+    structuredOutput?: boolean;
+    cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number };
+  };
 }
 
 import type { ProviderFields, ProviderSampling } from './provider/fields.js';

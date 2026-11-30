@@ -105,6 +105,8 @@ export interface ProviderConfigLike {
   sampling?: ProviderSampling;
   /** 通用字段 → wire 字段名覆盖（缺省从厂商 meta.fieldMap 解析，providers.json 可配置） */
   fieldMap?: Partial<Record<keyof ProviderFields, string>>;
+  /** 运行时发现的模型元数据（L1 优先级；来自 model.discover 的 /models） */
+  modelMeta?: ModelMetaOverride;
 }
 
 /**

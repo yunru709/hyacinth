@@ -74,6 +74,8 @@ export interface OpenAICompatibleOptions {
   sampling?: ProviderSampling;
   /** 通用字段 → wire 字段名覆盖（JSON 声明厂商 meta.fieldMap 传入） */
   fieldMap?: Partial<Record<keyof ProviderFields, string>>;
+  /** 运行时发现的模型元数据（L1 优先级；来自 model.discover 的 /models） */
+  modelMeta?: ModelMetaOverride;
   /**
    * 思考模式的接线方式（wire 语义）。缺省 `none` = 不发任何思考字段。
    * 不同上游的开关写法不同（见 `thinking-style.ts`），硬编码某一种必然对不上。
