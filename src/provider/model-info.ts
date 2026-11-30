@@ -63,8 +63,15 @@ function mergeCost(
   override: ModelMetaOverride['cost'],
 ): ModelCost | undefined {
   if (!override) return base;
-  if (!base) return override;
-  return { ...base, ...override };
+  if (base) return { ...base, ...override } as ModelCost;
+  // base 不存在：必须凑齐 input+output 才能构成完整 ModelCost（其余字段可选）
+  if (override.input === undefined || override.output === undefined) return undefined;
+  return {
+    input: override.input,
+    output: override.output,
+    ...(override.cacheRead !== undefined ? { cacheRead: override.cacheRead } : {}),
+    ...(override.cacheWrite !== undefined ? { cacheWrite: override.cacheWrite } : {}),
+  };
 }
 
 /**
