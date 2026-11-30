@@ -2206,6 +2206,19 @@
       row.appendChild(el('div', 'channel-provider text-xs text-muted-foreground', c.provider || ''));
       const caps = el('div', 'flex flex-wrap gap-1.5');
       if (c.name === 'main') caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20', '主通道'));
+      // 2026-11-30：discover 拿到的模型元数据（L1）以徽章展示
+      if (c.modelMeta && c.modelMeta.contextWindow) {
+        caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border', `${Math.round(c.modelMeta.contextWindow / 1024)}K 上下文`));
+      }
+      if (c.modelMeta && Array.isArray(c.modelMeta.input) && c.modelMeta.input.includes('image')) {
+        caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border', '视觉'));
+      }
+      if (c.modelMeta && c.modelMeta.tools) {
+        caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border', '工具'));
+      }
+      if (c.modelMeta && c.modelMeta.reasoning) {
+        caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border', '推理'));
+      }
       if (c.apiKeyEnv) caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border', c.apiKeyEnv));
       if (c.baseUrl) caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border', '自定义端点'));
       if (!c.name && !c.apiKeyEnv && !c.baseUrl) caps.appendChild(el('span', 'text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border', '—'));
