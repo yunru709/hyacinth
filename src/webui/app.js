@@ -2272,8 +2272,8 @@
         '  <label style="font-size:12px;color:var(--hyacinth-foreground)">Base URL <span style="color:var(--hyacinth-muted-foreground)">（留空使用默认）</span></label>' +
         '  <input data-ac="baseUrl" placeholder="https://api.example.com/v1" style="height:32px;padding:0 10px;border-radius:6px;' +
         '    border:1px solid var(--hyacinth-border);background:var(--hyacinth-input);color:var(--hyacinth-foreground);font-size:13px" />' +
-        '  <label style="font-size:12px;color:var(--hyacinth-foreground)">API Key</label>' +
-        '  <input data-ac="key" type="password" placeholder="sk-..." style="height:32px;padding:0 10px;border-radius:6px;' +
+        '  <label style="font-size:12px;color:var(--hyacinth-foreground)">API Key <span style="color:var(--hyacinth-muted-foreground)">（本地/免鉴权服务可留空）</span></label>' +
+        '  <input data-ac="key" type="password" placeholder="sk-...（本地服务可留空）" style="height:32px;padding:0 10px;border-radius:6px;' +
         '    border:1px solid var(--hyacinth-border);background:var(--hyacinth-input);color:var(--hyacinth-foreground);font-size:13px" />' +
         '  <button data-ac="discover" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--hyacinth-border);' +
         '    background:var(--hyacinth-muted);color:var(--hyacinth-foreground);font-size:12px;cursor:pointer">获取模型</button>' +
