@@ -297,6 +297,39 @@ export function createModelDomain(options: ModelDomainOptions): DomainHandler {
       return { models };
     },
 
+    // ── model.discover ─────────────────────────────────────
+    /**
+     * 拉取厂商模型列表（2026-11-30）。
+     * 参数：{ provider, baseUrl, apiKey?, headers? }
+     * 返回：{ models, baseUrl }（baseUrl 为规范化后的值，前端回填）
+     *
+     * 「该服务不支持 /models」→ 错误消息带 `unsupported`（provider/discover 的
+     * discoveryError 标记），前端据此引导手动添加模型，而不是把「不支持」当「鉴权失败」。
+     */
+    async discover(params: unknown): Promise<{ models: DiscoveredModel[]; baseUrl: string }> {
+      const { provider, baseUrl, apiKey, headers } = (params ?? {}) as {
+        provider?: string;
+        baseUrl?: string;
+        apiKey?: string;
+        headers?: Record<string, string>;
+      };
+      if (!provider) throw new Error('model.discover requires "provider"');
+      if (!baseUrl) throw new Error('model.discover requires "baseUrl"');
+      const key = apiKey?.trim() ?? '';
+      if (options.discoverModels) {
+        return options.discoverModels({ providerType: provider, baseUrl, apiKey: key, headers });
+      }
+      const protocol = protocolOf(provider);
+      const normalized = normalizeBaseUrl(baseUrl, protocol);
+      const models = await defaultDiscoverModels({
+        providerType: provider,
+        baseUrl,
+        apiKey: key,
+        headers,
+      });
+      return { models, baseUrl: normalized };
+    },
+
     // ── model.switch ───────────────────────────────────────
     async switch(params: unknown): Promise<unknown> {
       const { provider, model, apiKey, baseUrl } = (params ?? {}) as {
