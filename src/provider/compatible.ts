@@ -170,7 +170,7 @@ export class OpenAICompatibleProvider implements Provider {
   }
 
   getCapabilities(): ProviderCapabilities {
-    const info = getModelInfo(this.providerType, this.model);
+    const info = resolveModelInfo(this.providerType, this.model, this.modelMeta);
     return {
       toolCalling: true,
       streaming: true,
