@@ -125,6 +125,11 @@ export class AnthropicProvider implements Provider {
     return this._providerType;
   }
 
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  getModelMeta(): ModelMetaOverride | undefined {
+    return this.modelMeta;
+  }
+
   getModel(): string {
     return this.model;
   }
