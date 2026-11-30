@@ -119,6 +119,8 @@ export class OpenAICompatibleProvider implements Provider {
   private userId?: string;
   private sampling?: ProviderSampling;
   private fieldMap?: Partial<Record<keyof ProviderFields, string>>;
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  private modelMeta?: ModelMetaOverride;
   /** 思考接线方式（缺省 none = 不发任何思考字段），见 thinking-style.ts */
   private readonly thinkingStyle: ThinkingStyle;
 
