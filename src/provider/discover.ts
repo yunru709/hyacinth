@@ -109,40 +109,56 @@ export function buildRequest(
   return { url: `${baseUrl}/models`, headers: h };
 }
 
-/** 解析响应体 → DiscoveredModel[]（空 id 一律丢弃，防污染通道） */
+/** 从响应体提取模型数组（容错：`{data}` / `{models}` / 数组本身） */
+function extractList(body: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(body)) return body as Array<Record<string, unknown>>;
+  const obj = body as { data?: unknown; models?: unknown } | null;
+  if (obj && Array.isArray(obj.data)) return obj.data as Array<Record<string, unknown>>;
+  if (obj && Array.isArray(obj.models)) return obj.models as Array<Record<string, unknown>>;
+  return [];
+}
+
+/**
+ * 解析响应体 → DiscoveredModel[]。
+ *
+ * 容错（2026-11-30，兼容「未提供标准 /models」的供应商）：
+ *   · 字段名：OpenAI `data` / 部分网关 `models` / 直接数组；
+ *   · 模型 id：`id` 或 `name`（Gemini 去掉 `models/` 前缀）；
+ *   · 元数据：`context_window` / `inputTokenLimit` 等能拿就拿，拿不到留空；
+ *   · 空 id 一律丢弃（防污染通道）。
+ */
 export function parseModels(protocol: Protocol, body: unknown): DiscoveredModel[] {
-  if (protocol === 'gemini') {
-    const models = (body as { models?: Array<Record<string, unknown>> })?.models ?? [];
-    return models
-      .map((m): DiscoveredModel | null => {
-        const name = typeof m.name === 'string' ? m.name : '';
-        const id = name.replace(/^models\//, '');
-        if (!id) return null;
-        return {
-          id,
-          name: typeof m.displayName === 'string' ? m.displayName : undefined,
-          contextWindow: typeof m.inputTokenLimit === 'number' ? m.inputTokenLimit : undefined,
-          maxOutputTokens: typeof m.outputTokenLimit === 'number' ? m.outputTokenLimit : undefined,
-        };
-      })
-      .filter((m): m is DiscoveredModel => m !== null);
-  }
-  const data = (body as { data?: Array<Record<string, unknown>> })?.data ?? [];
-  return data
+  const list = extractList(body);
+  return list
     .map((m): DiscoveredModel | null => {
-      const id = typeof m.id === 'string' ? m.id : '';
+      const rawId =
+        typeof m.id === 'string' && m.id
+          ? m.id
+          : typeof m.name === 'string' && m.name
+            ? m.name
+            : '';
+      const id = protocol === 'gemini' ? rawId.replace(/^models\//, '') : rawId;
       if (!id) return null;
       return {
         id,
         name:
           typeof m.display_name === 'string'
             ? m.display_name
-            : typeof m.name === 'string'
-              ? m.name
+            : typeof m.displayName === 'string'
+              ? m.displayName
               : undefined,
-        contextWindow: typeof m.context_window === 'number' ? m.context_window : undefined,
+        contextWindow:
+          typeof m.context_window === 'number'
+            ? m.context_window
+            : typeof m.inputTokenLimit === 'number'
+              ? m.inputTokenLimit
+              : undefined,
         maxOutputTokens:
-          typeof m.max_output_tokens === 'number' ? m.max_output_tokens : undefined,
+          typeof m.max_output_tokens === 'number'
+            ? m.max_output_tokens
+            : typeof m.outputTokenLimit === 'number'
+              ? m.outputTokenLimit
+              : undefined,
       };
     })
     .filter((m): m is DiscoveredModel => m !== null);
