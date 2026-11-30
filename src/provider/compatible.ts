@@ -10,6 +10,7 @@ import type {
 } from '../types.js';
 import type { Provider, ProviderCapabilities } from './interface.js';
 import { getModelInfo } from './catalog.js';
+import { resolveModelInfo, type ModelMetaOverride } from './model-info.js';
 import type { ReasoningEffort } from './model-types.js';
 import {
   buildThinkingParams,

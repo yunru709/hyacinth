@@ -27,6 +27,7 @@
  * ProviderType re-export 形成类型环（TS2456）。结构兼容性由 TS 结构化类型自动保证。
  */
 import type { Provider } from './interface.js';
+import type { ModelMetaOverride } from './model-info.js';
 import { AnthropicProvider } from './anthropic.js';
 import { OpenAIProvider } from './openai.js';
 import { createDeepSeekProvider, createDeepSeekFromConfig } from './deepseek.js';
