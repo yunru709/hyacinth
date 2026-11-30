@@ -24,10 +24,24 @@ import { PROVIDER_META } from './provider-meta.js';
 export interface DiscoveredModel {
   id: string;
   name?: string;
+  /** 上下文窗口（token） */
   contextWindow?: number;
+  /** 单次最大输出（token） */
   maxOutputTokens?: number;
-  input?: ('text' | 'image' | 'audio')[];
+  /** 输入模态（text / image / audio / video） */
+  input?: ('text' | 'image' | 'audio' | 'video')[];
+  /** 是否支持推理 / 思考 */
   reasoning?: boolean;
+  /** 思考档位（如 ['low','high','max']；DeepSeek 风格 effort.supported_levels） */
+  thinkingLevels?: string[];
+  /** 是否支持工具调用 */
+  tools?: boolean;
+  /** 是否支持结构化输出 */
+  structuredOutput?: boolean;
+  /** 价格（每 1M token，美元；拿不到就不填） */
+  cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number };
+  /** 模型类型（chat / embedding / …；embedding 会被过滤掉） */
+  type?: string;
 }
 
 export interface DiscoverOptions {
