@@ -26,6 +26,12 @@ import { UI_EVENT } from '../../events.js';
 import type { ModelChannel, ProviderSummary, LocalModelEntry } from '../types.js';
 import type { LoopLike } from './state.js';
 import { modelCatalog } from '../../provider/catalog.js';
+import {
+  discoverModels as defaultDiscoverModels,
+  normalizeBaseUrl,
+  protocolOf,
+} from '../../provider/discover.js';
+import type { DiscoveredModel } from '../../provider/discover.js';
 
 // ────────────────────────────────────────────────────────────
 // 结构化接口（真实类兼容）
