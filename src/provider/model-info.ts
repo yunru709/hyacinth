@@ -100,7 +100,7 @@ export function resolveModelInfo(
       contextWindow: override.contextWindow ?? 0,
       maxOutputTokens: override.maxOutputTokens ?? 0,
       capabilities: mergeCapabilities(undefined, override),
-      cost: override.cost,
+      cost: mergeCost(undefined, override.cost),
       status: 'available',
       reasoning: override.reasoning,
     };
