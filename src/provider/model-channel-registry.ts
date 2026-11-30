@@ -53,6 +53,24 @@ export interface ChannelConfig {
   fields?: ProviderFields;
   /** 通道描述 */
   description?: string;
+  /**
+   * 模型元数据（来自 model.discover 的 `/models` 返回；2026-11-30）。
+   *
+   * 仅用于展示 / 参考，不参与 provider 构造 —— 真正的能力判定仍以
+   * `catalog.ts` 的静态目录为准（查不到则回落默认值）。
+   * 单独放这里而不是复用顶层 `maxOutputTokens`：后者是**配置覆盖**，
+   * 前者是**厂商声明的参考值**，语义不同。
+   */
+  modelMeta?: {
+    contextWindow?: number;
+    maxOutputTokens?: number;
+    input?: string[];
+    reasoning?: boolean;
+    thinkingLevels?: string[];
+    tools?: boolean;
+    structuredOutput?: boolean;
+    cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number };
+  };
 }
 
 export interface ModelChannelsConfig {
