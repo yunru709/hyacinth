@@ -85,12 +85,14 @@ export class OpenAIProvider implements Provider {
     // 2026-10-02：移除第三层硬编码模型名（'gpt-5.5'）—— 与 anthropic.ts 同因，
     // 配置的权威只在 providers.json / config.json，代码不复制具体模型名。
     this.model = opts.model?.trim() || 'unknown';
+    this.modelMeta = opts.modelMeta;
+    const modelInfo = resolveModelInfo('openai', this.model, opts.modelMeta);
     this.maxTokens = opts.maxOutputTokens                          // ① 临时覆盖
       ?? opts.maxTokens                                            // 向后兼容
-      ?? getModelInfo('openai', this.model)?.maxOutputTokens       // ② 本机模型目录
+      ?? modelInfo?.maxOutputTokens                                // ② 模型目录（L1 > L2/L3）
       ?? 8192;                                                      // ③ 兜底
     this.userId = opts.fields?.userId ?? opts.userId; // 缺省兜底在 translateFields（openaiUser 协议）
-    this.sampling = opts.sampling ?? getModelInfo('openai', this.model)?.sampling; // 三级兜底：激活配置 → 模型目录默认
+    this.sampling = opts.sampling ?? modelInfo?.sampling; // 三级兜底：激活配置 → 模型目录默认
     this.fieldMap = opts.fieldMap;
   }
 
