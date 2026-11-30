@@ -1,0 +1,224 @@
+/**
+ * 模型发现（2026-11-30）—— 按 API 类型 + Base URL + Key 请求厂商的模型列表端点。
+ *
+ * 背景：此前配置提供商只能从静态目录（catalog.ts）选模型；新模型上线 / 中转网关
+ * 自带模型时无法发现。本模块对齐 dsh-go 的「获取模型」能力：
+ *   · OpenAI 兼容：GET {baseUrl}/models        → { data: [{ id, ... }] }
+ *   · Anthropic  ：GET {baseUrl}/v1/models     → { data: [{ id, display_name }] }
+ *   · Gemini     ：GET {baseUrl}/v1beta/models → { models: [{ name, displayName, ... }] }
+ *
+ * 设计约束（对应审计纪律）：
+ *   · **apiKey 绝不进日志 / 错误消息** —— 错误只带 URL + HTTP 状态码；
+ *   · 超时 15s，失败转 ProviderError（kind 按状态码分类，复用错误分类体系）；
+ *   · URL 规范化：去末尾斜杠、剥协议端点后缀、Anthropic 剥 /v1（其 SDK 自己拼 /v1/messages）；
+ *   · 裸 URL 404 且非 anthropic ⇒ 补 /v1 重试一次（dsh-go 同款行为）。
+ *
+ * 与手动输入的关系：本模块是**纯新增能力**。前端「改模型」早已是目录下拉，
+ * 历史通道里手填的模型名（可能带厂商前缀）不受影响 —— 消费侧 `getModelInfo`
+ * 对未知模型返回 undefined 并回落默认值，discover 只负责"把厂商列的 id 带回来"。
+ */
+import { ProviderError, type ProviderErrorKind } from './errors.js';
+import { PROVIDER_META } from './provider-meta.js';
+
+/** 发现到的一个模型（厂商返回的字段尽量保留，拿不到就留空，不猜） */
+export interface DiscoveredModel {
+  id: string;
+  name?: string;
+  contextWindow?: number;
+  maxOutputTokens?: number;
+  input?: ('text' | 'image' | 'audio')[];
+  reasoning?: boolean;
+}
+
+export interface DiscoverOptions {
+  /** 厂商类型（'openai' / 'anthropic' / 'gemini' / 'compatible' …） */
+  providerType: string;
+  /** Base URL（可带协议端点后缀，内部会规范化） */
+  baseUrl: string;
+  apiKey: string;
+  /** 额外请求头（中转网关鉴权等） */
+  headers?: Record<string, string>;
+  /** 超时毫秒（默认 15000） */
+  timeoutMs?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+type Protocol = 'openai' | 'anthropic' | 'gemini';
+
+/**
+ * 协议判定：`PROVIDER_META[type].protocol` 是单一真源（openai / anthropic）；
+ * gemini 是 Google 专有协议，按 type 特判。
+ */
+export function protocolOf(providerType: string): Protocol {
+  if (providerType === 'gemini') return 'gemini';
+  return PROVIDER_META[providerType]?.protocol === 'anthropic' ? 'anthropic' : 'openai';
+}
+
+/**
+ * 规范化 Base URL（仿 dsh-go 的 normalizeBaseUrl）。
+ *
+ * 用户粘完整端点（`https://api.openai.com/v1/chat/completions`）也能用：
+ * 剥掉协议端点后缀；Anthropic 额外剥末尾 `/v1`（其 SDK 自己拼 `/v1/messages`）。
+ */
+export function normalizeBaseUrl(raw: string, protocol: Protocol): string {
+  let url = raw.trim().replace(/\/+$/, '');
+  const patterns: Record<Protocol, RegExp | null> = {
+    openai: /\/chat\/completions$/i,
+    anthropic: /\/(?:v1\/)?messages$/i,
+    gemini: /\/(?:v1beta|v1)$/i,
+  };
+  const pattern = patterns[protocol];
+  if (pattern) {
+    const m = pattern.exec(url);
+    if (m) url = url.slice(0, url.length - m[0].length);
+  }
+  if (protocol === 'anthropic' && /\/v1$/i.test(url)) {
+    url = url.slice(0, -3);
+  }
+  return url;
+}
+
+/** HTTP 状态码 → ProviderErrorKind（复用 errors.ts 的分类体系） */
+function kindOfStatus(status: number): ProviderErrorKind {
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 429) return 'rate_limit';
+  if (status === 400 || status === 413) return 'invalid_request';
+  if (status >= 500) return 'server';
+  return 'unknown';
+}
+
+/** 构造请求（URL + headers）—— 供 discover 与测试共用 */
+export function buildRequest(
+  protocol: Protocol,
+  baseUrl: string,
+  apiKey: string,
+  headers?: Record<string, string>,
+): { url: string; headers: Record<string, string> } {
+  const h: Record<string, string> = { ...headers };
+  if (protocol === 'anthropic') {
+    h['x-api-key'] = apiKey;
+    h['anthropic-version'] = '2023-06-01';
+    return { url: `${baseUrl}/v1/models`, headers: h };
+  }
+  if (protocol === 'gemini') {
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    return { url: `${baseUrl}/v1beta/models${sep}key=${encodeURIComponent(apiKey)}`, headers: h };
+  }
+  h['authorization'] = `Bearer ${apiKey}`;
+  return { url: `${baseUrl}/models`, headers: h };
+}
+
+/** 解析响应体 → DiscoveredModel[]（空 id 一律丢弃，防污染通道） */
+export function parseModels(protocol: Protocol, body: unknown): DiscoveredModel[] {
+  if (protocol === 'gemini') {
+    const models = (body as { models?: Array<Record<string, unknown>> })?.models ?? [];
+    return models
+      .map((m): DiscoveredModel | null => {
+        const name = typeof m.name === 'string' ? m.name : '';
+        const id = name.replace(/^models\//, '');
+        if (!id) return null;
+        return {
+          id,
+          name: typeof m.displayName === 'string' ? m.displayName : undefined,
+          contextWindow: typeof m.inputTokenLimit === 'number' ? m.inputTokenLimit : undefined,
+          maxOutputTokens: typeof m.outputTokenLimit === 'number' ? m.outputTokenLimit : undefined,
+        };
+      })
+      .filter((m): m is DiscoveredModel => m !== null);
+  }
+  const data = (body as { data?: Array<Record<string, unknown>> })?.data ?? [];
+  return data
+    .map((m): DiscoveredModel | null => {
+      const id = typeof m.id === 'string' ? m.id : '';
+      if (!id) return null;
+      return {
+        id,
+        name:
+          typeof m.display_name === 'string'
+            ? m.display_name
+            : typeof m.name === 'string'
+              ? m.name
+              : undefined,
+        contextWindow: typeof m.context_window === 'number' ? m.context_window : undefined,
+        maxOutputTokens:
+          typeof m.max_output_tokens === 'number' ? m.max_output_tokens : undefined,
+      };
+    })
+    .filter((m): m is DiscoveredModel => m !== null);
+}
+
+/** 单次请求（超时 + 状态码错误；错误消息不含 apiKey） */
+async function fetchModels(
+  protocol: Protocol,
+  baseUrl: string,
+  apiKey: string,
+  headers: Record<string, string> | undefined,
+  timeoutMs: number,
+): Promise<DiscoveredModel[]> {
+  const { url, headers: h } = buildRequest(protocol, baseUrl, apiKey, headers);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let res: Response;
+    try {
+      res = await fetch(url, { method: 'GET', headers: h, signal: controller.signal });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // 超时（AbortError）与网络失败都归 network；消息只带 URL 与原因，不带 key
+      throw new ProviderError(`model discovery failed: ${url} (${msg})`, 'network');
+    }
+    if (!res.ok) {
+      throw new ProviderError(
+        `model discovery failed: ${url} answered ${res.status}`,
+        kindOfStatus(res.status),
+        { status: res.status },
+      );
+    }
+    const body = (await res.json()) as unknown;
+    return parseModels(protocol, body);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * 模型发现主函数。
+ *
+ * 404 且「裸 URL」（path 为空或 /）且非 anthropic ⇒ 补 `/v1` 重试一次：
+ * 很多 OpenAI 兼容网关的 base 是 `https://host`，`/models` 在 `/v1/models` 下。
+ */
+export async function discoverModels(opts: DiscoverOptions): Promise<DiscoveredModel[]> {
+  const { providerType, apiKey } = opts;
+  if (!apiKey) {
+    throw new ProviderError('model discovery requires an API key', 'auth');
+  }
+  const protocol = protocolOf(providerType);
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const baseUrl = normalizeBaseUrl(opts.baseUrl, protocol);
+
+  let bare = false;
+  try {
+    bare = new URL(baseUrl).pathname.replace(/\/+$/, '') === '';
+  } catch {
+    throw new ProviderError(`model discovery failed: invalid base URL "${opts.baseUrl}"`, 'invalid_request');
+  }
+
+  try {
+    return await fetchModels(protocol, baseUrl, apiKey, opts.headers, timeoutMs);
+  } catch (err) {
+    if (
+      err instanceof ProviderError &&
+      err.status === 404 &&
+      protocol !== 'anthropic' &&
+      bare
+    ) {
+      try {
+        return await fetchModels(protocol, `${baseUrl}/v1`, apiKey, opts.headers, timeoutMs);
+      } catch {
+        throw err;
+      }
+    }
+    throw err;
+  }
+}
