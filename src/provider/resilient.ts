@@ -104,6 +104,7 @@ export const DEFAULT_CB: CircuitBreakerConfig = {
 // （"HTTP 503"）与厂商措辞（bad gateway / gateway timeout / too many requests）。
 // import 放在此处而非文件头，是为了让"这次收敛"成为一条完整、可回溯的差异。
 import { isRetryableError } from './retry.js';
+import { ProviderError } from './errors.js';
 
 /**
  * 判定"用户主动中断"（Ctrl+C / message.stop → AbortController.abort）。
