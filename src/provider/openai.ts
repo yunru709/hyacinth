@@ -63,6 +63,8 @@ export class OpenAIProvider implements Provider {
   private userId?: string;
   private sampling?: ProviderSampling;
   private fieldMap?: Partial<Record<keyof ProviderFields, string>>;
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  private modelMeta?: ModelMetaOverride;
 
   constructor(opts: OpenAIProviderOptions = {}) {
     const apiKey = opts.apiKey ?? process.env.OPENAI_API_KEY;
