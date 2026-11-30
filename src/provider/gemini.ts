@@ -149,7 +149,7 @@ export class GeminiProvider implements Provider {
   }
 
   getCapabilities(): ProviderCapabilities {
-    const info = getModelInfo('gemini', this.model);
+    const info = resolveModelInfo('gemini', this.model, this.modelMeta);
     return {
       toolCalling: true,
       streaming: true,
