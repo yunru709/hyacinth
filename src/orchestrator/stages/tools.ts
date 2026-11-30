@@ -65,17 +65,19 @@ export function createToolsStage(): StageModule<TurnState, StageServiceMap> {
       }
 
       // 收集工具执行的真实结果摘要（P2：afterToolExecute 区分成败，替代恒 ok:true）
+      // 2026-11-30 审计修复：toolService 是必需服务（TOOLS_STAGE_SERVICES 已声明），
+      // 缺失说明装配错误 —— 必须 fail-fast，否则工具被静默丢弃、仍返回 toolCalled:true
+      // ⇒ 空转复读且不报错。
+      if (!toolService) {
+        throw new Error('[tool-dispatch] toolService 未装配：工具调用无法执行（装配错误，应在启动期暴露）');
+      }
       let execOutcomes: ToolExecOutcome[] = [];
       if (state.inlineToolExecuted) {
         // Tools were executed inline during the stream — flush results to conversation
-        if (toolService) {
-          execOutcomes = await toolService.flushInline(toolCalls);
-        }
+        execOutcomes = await toolService.flushInline(toolCalls);
       } else {
         // Fallback: execute tools after stream (for providers that don't emit TOOL_USE events mid-stream)
-        if (toolService) {
-          execOutcomes = await toolService.executeTools(toolCalls);
-        }
+        execOutcomes = await toolService.executeTools(toolCalls);
       }
 
       // ── 钩子：工具执行之后（依赖影响面 / resultBuffer / diff 通道可在此挂载） ──
