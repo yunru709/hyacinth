@@ -144,7 +144,8 @@ export class OpenAICompatibleProvider implements Provider {
       maxRetries: 0,
     });
     this.model = opts.model;
-    const modelInfo = getModelInfo(opts.providerType, opts.model);
+    this.modelMeta = opts.modelMeta;
+    const modelInfo = resolveModelInfo(opts.providerType, opts.model, opts.modelMeta);
     this.maxTokens = opts.maxOutputTokens                  // ① 临时覆盖
       ?? opts.maxTokens                                    // 向后兼容
       ?? modelInfo?.maxOutputTokens                        // ② 本机模型目录
