@@ -114,5 +114,6 @@ export function resolveModelInfo(
     capabilities: mergeCapabilities(base.capabilities, override),
     cost: mergeCost(base.cost, override.cost),
     reasoning: override.reasoning ?? base.reasoning,
+    thinkingLevels: override.thinkingLevels ?? base.thinkingLevels,
   };
 }
