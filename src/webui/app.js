@@ -2380,8 +2380,21 @@
           // 2) 每个模型一个通道（name 唯一：provider-modelId，非法字符替换）
           for (const modelId of models) {
             const chanName = `${provider}-${modelId}`.replace(/[^A-Za-z0-9._-]/g, '-');
+            // 发现到的模型元数据随通道落盘（仅展示/参考）
+            const meta = discoveredById[modelId];
+            const modelMeta = meta ? {
+              contextWindow: meta.contextWindow,
+              maxOutputTokens: meta.maxOutputTokens,
+              input: meta.input,
+              reasoning: meta.reasoning,
+              thinkingLevels: meta.thinkingLevels,
+              tools: meta.tools,
+              structuredOutput: meta.structuredOutput,
+              cost: meta.cost,
+            } : undefined;
             await client.request('model.upsertChannel', {
               name: chanName, provider, model: modelId, apiKey, ...baseUrlOpt,
+              ...(modelMeta ? { modelMeta } : {}),
             });
           }
           // 3) 只选了一个模型 ⇒ 直接切过去
