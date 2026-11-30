@@ -95,6 +95,16 @@ describe('buildRequest', () => {
     const r = buildRequest('openai', 'https://gw.example.com', 'k', { 'x-opencode-session': 's1' });
     expect(r.headers['x-opencode-session']).toBe('s1');
   });
+
+  it('无 key：不带鉴权头（OpenAI / Anthropic / Gemini）', () => {
+    const o = buildRequest('openai', 'https://gw.example.com', '');
+    expect(o.headers.authorization).toBeUndefined();
+    const a = buildRequest('anthropic', 'https://api.anthropic.com', '');
+    expect(a.headers['x-api-key']).toBeUndefined();
+    expect(a.headers['anthropic-version']).toBe('2023-06-01');
+    const g = buildRequest('gemini', 'https://generativelanguage.googleapis.com', '');
+    expect(g.url).toBe('https://generativelanguage.googleapis.com/v1beta/models');
+  });
 });
 
 describe('parseModels：响应体容错', () => {
