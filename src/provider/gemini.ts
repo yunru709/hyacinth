@@ -70,6 +70,8 @@ export class GeminiProvider implements Provider {
   private sampling?: ProviderSampling;
   /** 工具调用策略（2026-11-26）：未设置 ⇒ 不发送任何字段（行为不变） */
   private toolPolicy?: ToolPolicy;
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  private modelMeta?: ModelMetaOverride;
 
   constructor(opts: GeminiProviderOptions = {}) {
     const apiKey =
