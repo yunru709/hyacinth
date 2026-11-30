@@ -2319,7 +2319,9 @@
             renderManualInput(listEl);
             return;
           }
+          discoveredById = {};
           models.forEach((m) => {
+            discoveredById[m.id] = m;
             const row = document.createElement('label');
             row.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;cursor:pointer;color:var(--hyacinth-foreground)';
             const cb = document.createElement('input');
@@ -2328,8 +2330,13 @@
             cb.dataset.modelId = m.id;
             row.appendChild(cb);
             const txt = document.createElement('span');
-            const ctx = m.contextWindow ? ` (${Math.round(m.contextWindow / 1024)}K)` : '';
-            txt.textContent = m.id + ctx;
+            // 徽章：上下文 · 视觉 · 工具 · 推理（来自厂商 /models 的元数据）
+            const tags = [];
+            if (m.contextWindow) tags.push(`${Math.round(m.contextWindow / 1024)}K`);
+            if (Array.isArray(m.input) && m.input.includes('image')) tags.push('视觉');
+            if (m.tools) tags.push('工具');
+            if (m.reasoning) tags.push('推理');
+            txt.textContent = m.id + (tags.length ? ` (${tags.join(' · ')})` : '');
             row.appendChild(txt);
             listEl.appendChild(row);
           });
