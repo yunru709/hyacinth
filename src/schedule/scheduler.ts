@@ -277,7 +277,7 @@ export class HeartbeatScheduler {
 
     // 补执行离线期间错过的到期任务（每条只补一次）
     if (catchUpTasks.length > 0) {
-      console.log(`[HeartbeatScheduler] Catch-up: ${catchUpTasks.length} missed task(s)`);
+      logger.info(`Catch-up: ${catchUpTasks.length} missed task(s)`);
       for (const task of catchUpTasks) {
         this.executeTask(task);
       }
