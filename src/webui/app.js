@@ -2401,6 +2401,27 @@
           if (models.length === 1) {
             await client.request('model.switch', { provider, model: models[0] });
           }
+          // 4) 若是当前活跃 provider 且只选一个模型 ⇒ 同步 chat 通道（主对话真源）
+          try {
+            const active = await client.request('model.getActive');
+            if (active && active.provider === provider && models.length === 1) {
+              const meta = discoveredById[models[0]];
+              const modelMeta = meta ? {
+                contextWindow: meta.contextWindow,
+                maxOutputTokens: meta.maxOutputTokens,
+                input: meta.input,
+                reasoning: meta.reasoning,
+                thinkingLevels: meta.thinkingLevels,
+                tools: meta.tools,
+                structuredOutput: meta.structuredOutput,
+                cost: meta.cost,
+              } : undefined;
+              await client.request('model.upsertChannel', {
+                name: 'chat', provider, model: models[0],
+                ...(modelMeta ? { modelMeta } : {}),
+              });
+            }
+          } catch { /* 同步失败不影响已保存的通道 */ }
           close();
           loadModel();
           appendMsg('system', `已保存 ${provider}${models.length ? `（${models.length} 个模型）` : ' API 密钥'}`);
