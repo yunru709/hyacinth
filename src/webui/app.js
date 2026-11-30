@@ -2063,7 +2063,8 @@
         list.forEach((m) => {
           const o = document.createElement('option');
           o.value = m.id;
-          o.textContent = m.name;
+          // 2026-11-30：显示上下文窗口（listModels 已合并 discover 值）
+          o.textContent = m.name + (m.contextWindow ? ` (${Math.round(m.contextWindow / 1024)}K)` : '');
           mSel.appendChild(o);
         });
         // 当前值不在目录里（自定义模型 / 已下线）⇒ 补一条"当前"选项并选中，
