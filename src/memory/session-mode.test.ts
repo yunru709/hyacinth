@@ -78,3 +78,19 @@ describe('会话按模式分桶 + 按模式过滤', () => {
     expect(second.moved.length, '第二次不该再动任何东西（幂等）').toBe(0);
   });
 });
+
+describe('会话 id 路径穿越防护（2026-11-30 审计修复）', () => {
+  it('getSessionDir 拒绝 .. / . / 路径分隔符', () => {
+    const root = tmpRoot();
+    const sm = new SessionManager(process.cwd(), root);
+    for (const bad of ['..', '.', 'a/b', 'a\\b', '..\\..']) {
+      expect(() => sm.getSessionDir(bad), `应拒绝 ${bad}`).toThrow(/Invalid session id/);
+    }
+  });
+
+  it('合法 id 正常解析（不误伤系统生成的 id）', () => {
+    const root = tmpRoot();
+    const sm = new SessionManager(process.cwd(), root);
+    expect(sm.getSessionDir('webui_20261121-182353-1cb6cc')).toContain('webui_20261121-182353-1cb6cc');
+  });
+});
