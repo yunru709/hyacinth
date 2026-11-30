@@ -88,6 +88,8 @@ export class AnthropicProvider implements Provider {
     this.client = new Anthropic({
       apiKey,
       baseURL: opts.baseUrl ?? process.env.ANTHROPIC_BASE_URL,
+      // 2026-11-30 审计修复：同 openai.ts —— 关掉 SDK 内建重试，避免三层放大。
+      maxRetries: 0,
     });
 
     // 2026-10-02：移除第三层硬编码模型名（'claude-sonnet-5'）。

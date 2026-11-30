@@ -449,7 +449,7 @@ export class SessionManager {
 
   /** 新建会话的目标目录：`sessions/<模式名>/<id>` */
   private dirForNew(type: string | undefined, sessionId: string): string {
-    return path.join(this.sessionsRoot, SessionManager.bucketName(type), sessionId);
+    return path.join(this.sessionsRoot, SessionManager.bucketName(type), assertSafeSessionId(sessionId));
   }
 
   /**

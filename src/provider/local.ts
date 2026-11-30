@@ -49,7 +49,7 @@ export class LocalProvider implements Provider {
   constructor(opts: LocalProviderOptions = {}) {
     const cfg = getLocalProviderConfigLoader();
     const baseUrl = opts.baseUrl ?? process.env.LOCAL_BASE_URL ?? cfg.baseUrl;
-    this.client = new OpenAI({ apiKey: 'local', baseURL: baseUrl });
+    this.client = new OpenAI({ apiKey: 'local', baseURL: baseUrl, maxRetries: 0 });
     // || 而非 ??：空串不是合法模型名（与 compatible.ts 的 2026-11-08 修复同源）。
     // 通道层对 local 三态会显式传 '' 表示"由本类兜底"，用 ?? 的话 '' 会被当成有效值
     // ⇒ 请求体里 model:"" （或更糟：上游收到 'unknown'）。

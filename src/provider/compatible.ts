@@ -135,6 +135,8 @@ export class OpenAICompatibleProvider implements Provider {
       apiKey,
       baseURL,
       ...(opts.headers ? { defaultHeaders: opts.headers } : {}),
+      // 2026-11-30 审计修复：关掉 SDK 内建重试（默认 2），只保留外层 resilient 一层。
+      maxRetries: 0,
     });
     this.model = opts.model;
     const modelInfo = getModelInfo(opts.providerType, opts.model);

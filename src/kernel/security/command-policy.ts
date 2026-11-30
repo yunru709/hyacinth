@@ -59,8 +59,9 @@ export function parseCommandSegments(command: string): string[][] {
       continue;
     }
     if (ch === '"' || ch === "'") { quote = ch; continue; }
-    // 分隔符（& | ;）：切段；连续分隔符（&&/||）的第二个字符只是再次空切，天然无害
-    if (ch === '&' || ch === '|' || ch === ';') { flushSegment(); continue; }
+    // 分隔符（& | ; 以及换行）：切段；连续分隔符（&&/||）的第二个字符只是再次空切，天然无害
+    // 2026-11-30 审计修复：换行在 shell 里就是命令分隔符，此前不认 ⇒ `cmd\nrm -rf /` 绕过。
+    if (ch === '&' || ch === '|' || ch === ';' || ch === '\n' || ch === '\r') { flushSegment(); continue; }
     if (/\s/.test(ch)) { flushToken(); continue; }
     current += ch;
   }

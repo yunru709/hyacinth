@@ -72,6 +72,9 @@ export class OpenAIProvider implements Provider {
     this.client = new OpenAI({
       apiKey,
       baseURL: opts.baseUrl ?? process.env.OPENAI_BASE_URL,
+      // 2026-11-30 审计修复：SDK 默认 maxRetries=2，与外层 resilient 的重试/降级
+      // 叠加成三层放大。统一关掉 SDK 内建重试，只保留外层一层。
+      maxRetries: 0,
     });
 
     // 2026-10-02：移除第三层硬编码模型名（'gpt-5.5'）—— 与 anthropic.ts 同因，
