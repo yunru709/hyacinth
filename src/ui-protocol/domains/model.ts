@@ -293,18 +293,35 @@ export function createModelDomain(options: ModelDomainOptions): DomainHandler {
      * 保证每次打开菜单顺序稳定（目录本身是 Map，插入顺序受 providers.json 影响）。
      */
     listModels: () => {
+      // L1 优先：通道 modelMeta（discover 拿到的运行时数据）覆盖目录值
+      const channelMeta = new Map<string, ModelMetaOverride>();
+      try {
+        for (const c of registry.listChannels()) {
+          if (c.provider && c.model && c.modelMeta) {
+            channelMeta.set(`${c.provider}:${c.model}`, c.modelMeta);
+          }
+        }
+      } catch {
+        /* registry 未就绪：只用目录 */
+      }
       const models = modelCatalog.getAvailable()
-        .map((m) => ({
-          provider: String(m.provider),
-          id: m.id,
-          name: m.name,
-          contextWindow: m.contextWindow,
-          maxOutputTokens: m.maxOutputTokens,
-          reasoning: !!(m.capabilities && m.capabilities.thinking),
-          reasoningEffort: m.reasoningEffort,
-          status: m.status,
-          cost: m.cost ? { input: m.cost.input, output: m.cost.output, cacheRead: m.cost.cacheRead } : undefined,
-        }))
+        .map((m) => {
+          const override = channelMeta.get(`${m.provider}:${m.id}`);
+          const resolved = override ? (resolveModelInfo(String(m.provider), m.id, override) ?? m) : m;
+          return {
+            provider: String(m.provider),
+            id: m.id,
+            name: m.name,
+            contextWindow: resolved.contextWindow,
+            maxOutputTokens: resolved.maxOutputTokens,
+            reasoning: !!(resolved.capabilities && resolved.capabilities.thinking),
+            reasoningEffort: m.reasoningEffort,
+            status: m.status,
+            cost: resolved.cost
+              ? { input: resolved.cost.input, output: resolved.cost.output, cacheRead: resolved.cost.cacheRead }
+              : undefined,
+          };
+        })
         .sort((a, b) => (a.provider + a.name).localeCompare(b.provider + b.name));
       return { models };
     },
