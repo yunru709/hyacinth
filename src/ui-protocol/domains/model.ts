@@ -210,12 +210,15 @@ export function createModelDomain(options: ModelDomainOptions): DomainHandler {
       const main = registry.getMainProvider();
       const caps = main?.getCapabilities?.();
       const { provider, model } = currentActive();
+      // L1 优先：当前通道的 modelMeta（discover 拿到的 thinkingLevels 等）
+      const info = resolveModelInfo(provider, model, main?.getModelMeta?.());
       return {
         provider,
         model,
         providerLabel: provider,
         isLocal: caps?.isLocal ?? false,
         maxContextTokens: caps?.maxContextTokens,
+        thinkingLevels: info?.thinkingLevels,
       };
     },
 
