@@ -32,6 +32,7 @@ import {
   protocolOf,
 } from '../../provider/discover.js';
 import type { DiscoveredModel } from '../../provider/discover.js';
+import { resolveModelInfo, type ModelMetaOverride } from '../../provider/model-info.js';
 
 // ────────────────────────────────────────────────────────────
 // 结构化接口（真实类兼容）
