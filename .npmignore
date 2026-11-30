@@ -87,3 +87,6 @@ arch-report/
 /model-repo/
 /.tmp-icon/
 /docs/
+# 2026-12-01 发布卫生：release/ 是本地打包产物（便携 zip 144MB + 安装包 83.9MB），
+# 绝不进 npm 包（实测 1.0.3 首次发布 240MB ⇒ 413 Payload Too Large）
+/release/
