@@ -149,6 +149,16 @@ export interface ModelDomainOptions {
    * 可选：registry-only 假 manager / 测试 mock 可不传（此时跳过持久化）。
    */
   configCenter?: ConfigWriterLike;
+  /**
+   * 模型发现（2026-11-30）：按 API 类型 + Base URL + Key 拉取厂商模型列表。
+   * 可选注入（便于协议层单测）；缺省用 provider/discover 实现。
+   */
+  discoverModels?: (opts: {
+    providerType: string;
+    baseUrl: string;
+    apiKey: string;
+    headers?: Record<string, string>;
+  }) => Promise<{ models: DiscoveredModel[]; baseUrl: string }>;
 }
 
 /** RuntimeConfigCenter 的结构化最小接口（避免协议层耦合运行时实现） */
