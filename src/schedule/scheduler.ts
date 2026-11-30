@@ -25,6 +25,9 @@ import { SchedulePersistence } from './persistence.js';
 import { ensureGlobalTriggerHub } from '../trigger/hub.js';
 import type { TriggerHub } from '../trigger/hub.js';
 import { getConditionTaskRunner } from './condition-port.js';
+import { createLogger } from '../logging/logger.js';
+
+const logger = createLogger('schedule');
 
 const DEFAULT_CONFIG: SchedulerConfig = {
   heartbeatMs: 5000,
