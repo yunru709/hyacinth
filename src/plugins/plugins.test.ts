@@ -108,7 +108,8 @@ describe('createPluginApi', () => {
     };
 
     api.registerTool(tool);
-    expect(mockToolRegistry.register).toHaveBeenCalledWith(tool);
+    // 2026-11-30 审计修复：插件工具必须带 source='plugin'（否则默认 core 会顶掉内置工具）
+    expect(mockToolRegistry.register).toHaveBeenCalledWith({ ...tool, source: 'plugin' });
   });
 
   it('registerSkill delegates to SkillRegistry', () => {
