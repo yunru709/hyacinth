@@ -488,6 +488,17 @@ export interface ModelChannel {
   apiKeyEnv?: string;
   baseUrl?: string;
   description?: string;
+  /** 模型元数据（来自 model.discover；仅展示/参考，不参与 provider 构造） */
+  modelMeta?: {
+    contextWindow?: number;
+    maxOutputTokens?: number;
+    input?: string[];
+    reasoning?: boolean;
+    thinkingLevels?: string[];
+    tools?: boolean;
+    structuredOutput?: boolean;
+    cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number };
+  };
 }
 
 /** 本地模型条目（对应后端 ModelEntry，省略内部 path 细节） */
