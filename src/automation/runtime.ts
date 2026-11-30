@@ -92,30 +92,90 @@ export function matchRules(
  *
  * 失败隔离：单条规则抛错只影响它自己（runRule 内部已兜底，这里再包一层防编程错误）。
  */
+// ── 自激防护（2026-11-30 审计修复）──────────────────────────────
+// 问题：规则 A 监听 `afterToolExecute`、动作是 wake ⇒ 唤醒 agent ⇒ agent 调工具
+// ⇒ 又发 afterToolExecute ⇒ 规则 A 再触发 … 一圈 = 一次完整模型调用，无预算上限。
+// 更危险的是「出口工具」：finish_goal / suspend 执行完也走同一个 afterToolExecute，
+// 若被规则 wake，会话的结束信号又变成继续信号 ⇒ loop 永远停不下来。
+//
+// 两道闸：
+//   1) 派发链重入检测：同一链上同一规则只执行一次（链深上限 5）；
+//   2) 出口工具事件豁免：finish_goal / suspend / exit_goal 的 afterToolExecute
+//      不触发任何自动化规则（结束信号不该被消费成继续信号）。
+interface DispatchChain {
+  depth: number;
+  executedRules: Set<string>;
+}
+const dispatchChain = new AsyncLocalStorage<DispatchChain>();
+const MAX_CHAIN_DEPTH = 5;
+
+/** 出口工具：执行即代表「本轮要结束」 */
+const EXIT_TOOLS = new Set(['finish_goal', 'suspend', 'exit_goal']);
+
+function isExitToolEvent(event: AutomationEvent): boolean {
+  const m = /^afterToolExecute:(.+)$/.exec(event.eventName);
+  return m ? EXIT_TOOLS.has(m[1]) : false;
+}
+
+/**
+ * 执行所有匹配的规则。
+ *
+ * 失败隔离：单条规则抛错只影响它自己（runRule 内部已兜底，这里再包一层防编程错误）。
+ *
+ * 自激防护（2026-11-30）：
+ *   · 出口工具事件直接跳过（防「结束信号 → wake → 继续」的 loop 无法停止）；
+ *   · AsyncLocalStorage 记录派发链，同一链上同一规则只跑一次（防规则→事件→规则）。
+ */
 export async function runMatchingRules(
   rules: readonly AutomationRule[],
   event: AutomationEvent,
   ctx: RunnerContext,
   armedWatchIds?: ReadonlyMap<string, string>,
 ): Promise<RuleRunOutcome[]> {
-  const matched = matchRules(rules, event, armedWatchIds);
+  // 闸 1：出口工具事件不触发任何规则（结束信号 ≠ 继续信号）
+  if (isExitToolEvent(event)) {
+    console.warn(
+      `[automation] 出口工具事件 ${event.eventName} 不触发规则（防 loop 无法停止）`,
+    );
+    return [];
+  }
+
+  // 闸 2：派发链重入检测
+  const parent = dispatchChain.getStore();
+  const chain: DispatchChain = {
+    depth: (parent?.depth ?? -1) + 1,
+    executedRules: new Set(parent?.executedRules ?? []),
+  };
+  if (chain.depth > MAX_CHAIN_DEPTH) {
+    console.warn(
+      `[automation] 派发链深度 ${chain.depth} 超过 ${MAX_CHAIN_DEPTH}，停止（防自激）`,
+    );
+    return [];
+  }
+
+  const matched = matchRules(rules, event, armedWatchIds).filter(
+    (r) => !chain.executedRules.has(r.id),
+  );
   if (matched.length === 0) return [];
 
   const outcomes: RuleRunOutcome[] = [];
-  for (const rule of matched) {
-    try {
-      const result = await runRule(rule, event, ctx);
-      outcomes.push({ ruleId: rule.id, ruleName: rule.name, result });
-    } catch (err) {
-      // runRule 理论上不抛；真抛了说明是编程错误，记下来但不拖垮其它规则
-      const msg = (err as Error).message;
-      console.error(`[automation] 规则 "${rule.name}"(${rule.id}) 执行异常: ${msg}`);
-      outcomes.push({
-        ruleId: rule.id,
-        ruleName: rule.name,
-        result: { ok: false, steps: [], error: msg },
-      });
+  return dispatchChain.run(chain, async () => {
+    for (const rule of matched) {
+      chain.executedRules.add(rule.id);
+      try {
+        const result = await runRule(rule, event, ctx);
+        outcomes.push({ ruleId: rule.id, ruleName: rule.name, result });
+      } catch (err) {
+        // runRule 理论上不抛；真抛了说明是编程错误，记下来但不拖垮其它规则
+        const msg = (err as Error).message;
+        console.error(`[automation] 规则 "${rule.name}"(${rule.id}) 执行异常: ${msg}`);
+        outcomes.push({
+          ruleId: rule.id,
+          ruleName: rule.name,
+          result: { ok: false, steps: [], error: msg },
+        });
+      }
     }
-  }
-  return outcomes;
+    return outcomes;
+  });
 }
