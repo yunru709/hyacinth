@@ -1,5 +1,6 @@
 import type { Message, StreamEvent, ProviderType, ToolDefinition } from '../types.js';
 import type { ToolPolicy } from './tool-policy.js';
+import type { ModelMetaOverride } from './model-info.js';
 
 /** Provider 能力描述 */
 export interface ProviderCapabilities {
