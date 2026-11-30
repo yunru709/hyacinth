@@ -2300,7 +2300,7 @@
         const apiKey = q('[data-ac="key"]').value.trim();
         const msgEl = q('[data-ac="message"]');
         const listEl = q('[data-ac="models"]');
-        if (!apiKey) { msgEl.textContent = '请先填写 API Key'; return; }
+        // key 可选（2026-11-30）：本地 / 免鉴权服务只填 URL
         msgEl.textContent = '获取中…';
         listEl.innerHTML = '';
         try {
