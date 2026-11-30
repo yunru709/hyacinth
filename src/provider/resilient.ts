@@ -247,6 +247,9 @@ export class ResilientProvider implements Provider {
     signal?: AbortSignal,
   ): AsyncIterable<StreamEvent> {
     const maxAttempts = this.retryConfig.maxRetries + 1; // initial + retries
+    // 2026-11-30 审计修复：记录上一次失败携带的 retryAfterMs（429 的 Retry-After），
+    // 下一轮退避按厂商建议等待（此前 errors.ts 解析了却从不使用）。
+    let lastRetryAfterMs: number | undefined;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       // ── Circuit breaker check ─────────────────────────────────
@@ -265,11 +268,15 @@ export class ResilientProvider implements Provider {
 
       // ── Backoff delay (skip first attempt) ──────────────────
       if (attempt > 0) {
-        const delay = Math.min(
+        let delay = Math.min(
           this.retryConfig.baseDelayMs * Math.pow(2, attempt - 1),
           this.retryConfig.maxDelayMs,
         );
-        this.logger.warn('retrying', { attempt, delayMs: delay });
+        // 厂商给了 Retry-After ⇒ 至少等它建议的时长（仍受 maxDelayMs 上限约束）
+        if (lastRetryAfterMs !== undefined && lastRetryAfterMs > delay) {
+          delay = Math.min(lastRetryAfterMs, this.retryConfig.maxDelayMs);
+        }
+        this.logger.warn('retrying', { attempt, delayMs: delay, retryAfterMs: lastRetryAfterMs });
         await sleep(delay);
       }
 
