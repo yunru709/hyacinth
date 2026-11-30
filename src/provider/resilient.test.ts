@@ -464,3 +464,113 @@ describe('resolveIdleTimeoutMs：思考能力自适应 + 覆盖优先级', () =>
       .toBe(mod.THINKING_IDLE_TIMEOUT_MS);
   });
 });
+
+// ── 2026-11-30 审计修复回归 ──────────────────────────────────────
+describe('2026-11-30 审计修复回归', () => {
+  it('retryAfterMs：厂商建议的 Retry-After 覆盖指数退避', async () => {
+    let calls = 0;
+    const inner: Provider = {
+      getProviderType: () => 'anthropic',
+      getModel: () => 'claude-test',
+      createStream: vi.fn(async function* () {
+        calls++;
+        if (calls === 1) {
+          throw new ProviderError('rate limited', 'rate_limit', { status: 429, retryAfterMs: 60 });
+        }
+        yield { type: 'TEXT' as const, content: 'ok' };
+        yield { type: 'STOP' as const, reason: 'end_turn' };
+      }),
+    };
+    const r = new ResilientProvider(inner, { maxRetries: 1, baseDelayMs: 1, maxDelayMs: 1000 });
+    const t0 = Date.now();
+    const events = await collectStream(r, [msg]);
+    const elapsed = Date.now() - t0;
+    expect(events).toHaveLength(2);
+    // 指数退避本应只等 1ms；厂商说等 60ms ⇒ 实际耗时明显更长
+    expect(elapsed, '应至少等待厂商建议的 60ms').toBeGreaterThanOrEqual(55);
+  });
+
+  it('熔断计数与重试分离：一次请求耗尽重试不打开熔断', async () => {
+    const inner = createMockProvider({ behavior: 'fail-retryable' }); // 一直 429
+    const r = new ResilientProvider(
+      inner,
+      { maxRetries: 3, baseDelayMs: 1, maxDelayMs: 10 },
+      { failureThreshold: 2, cooldownMs: 60000 },
+    );
+    // 一次请求 = 4 次尝试，最终失败。旧实现每次尝试都 onFailure ⇒ 4 ≥ 2 ⇒ open。
+    await expect(collectStream(r, [msg])).rejects.toThrow();
+    expect(r.getCircuitState(), '一次请求只应计 1 次失败').toBe('closed');
+    // 第二次请求 → 累计 2 次 ⇒ open
+    await expect(collectStream(r, [msg])).rejects.toThrow();
+    expect(r.getCircuitState()).toBe('open');
+  });
+
+  it('空闲超时 clearTimeout：持续吐字的流不会被误判为挂起', async () => {
+    // 每 20ms 吐一个事件，共 5 个（总 100ms），idleTimeoutMs=40。
+    // 旧实现每轮 new 定时器且从不 clearTimeout ⇒ 第一个定时器 40ms 时 abort 流。
+    const slowProvider: Provider = {
+      getProviderType: () => 'anthropic',
+      getModel: () => 'claude-slow',
+      createStream: vi.fn(async function* () {
+        for (let i = 0; i < 5; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          yield { type: 'TEXT' as const, content: `chunk${i}` };
+        }
+        yield { type: 'STOP' as const, reason: 'end_turn' };
+      }),
+    };
+    const r = new ResilientProvider(slowProvider, undefined, {
+      failureThreshold: 100,
+      cooldownMs: 0,
+      idleTimeoutMs: 40,
+    });
+    const events = await collectStream(r, [msg]);
+    expect(events).toHaveLength(6); // 5 TEXT + 1 STOP
+  });
+
+  it('setter 转发：setThinking / setMaxOutputTokens / setUserId / setToolPolicy', () => {
+    const inner = {
+      ...createMockProvider(),
+      setThinking: vi.fn(),
+      setMaxOutputTokens: vi.fn(),
+      setUserId: vi.fn(),
+      setToolPolicy: vi.fn(),
+    } as Provider;
+    const r = new ResilientProvider(inner);
+    r.setThinking(true, 'high');
+    r.setMaxOutputTokens(1234);
+    r.setUserId('u1');
+    r.setToolPolicy({ choice: 'auto' } as never);
+    expect(inner.setThinking).toHaveBeenCalledWith(true, 'high');
+    expect(inner.setMaxOutputTokens).toHaveBeenCalledWith(1234);
+    expect(inner.setUserId).toHaveBeenCalledWith('u1');
+    expect(inner.setToolPolicy).toHaveBeenCalled();
+  });
+
+  it('getCapabilities：inner 有则转发，无则返回安全默认', () => {
+    const caps = {
+      toolCalling: true, streaming: true, adapterSupport: false,
+      maxContextTokens: 200000, isLocal: false, vision: true,
+    };
+    const withCaps = { ...createMockProvider(), getCapabilities: vi.fn(() => caps) } as Provider;
+    expect(new ResilientProvider(withCaps).getCapabilities()).toBe(caps);
+
+    const noCaps = createMockProvider();
+    const def = new ResilientProvider(noCaps).getCapabilities();
+    expect(def.toolCalling).toBe(false);
+    expect(def.streaming).toBe(true);
+  });
+
+  it('AbortError 直抛不重试（用户中断不是故障）', async () => {
+    const inner: Provider = {
+      getProviderType: () => 'anthropic',
+      getModel: () => 'claude-test',
+      createStream: vi.fn(async function* () {
+        throw new DOMException('aborted', 'AbortError');
+      }),
+    };
+    const r = new ResilientProvider(inner, { maxRetries: 3, baseDelayMs: 1, maxDelayMs: 10 });
+    await expect(collectStream(r, [msg])).rejects.toThrow();
+    expect(inner.createStream).toHaveBeenCalledTimes(1);
+  });
+});
