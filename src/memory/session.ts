@@ -87,10 +87,27 @@ function getSessionsRoot(): string {
 }
 
 /**
+ * 会话 id 安全校验（2026-11-30 审计修复）。
+ *
+ * 历史漏洞：`DELETE /api/sessions/..` 经 `getSessionDir` 的 `path.join` 规范化后
+ * 可删整个 sessions 根（继续向上可到 ~/.agent）。此处拒绝路径穿越字符；
+ * 合法 id 由系统生成（webui_xxx / feishu_group_xxx），不含 `/ \ ..`。
+ */
+function assertSafeSessionId(id: string): string {
+  if (typeof id !== 'string' || id.length === 0 || id.length > 128) {
+    throw new Error(`Invalid session id: ${String(id).slice(0, 64)}`);
+  }
+  if (id === '.' || id === '..' || /[\\/\0]/.test(id)) {
+    throw new Error(`Invalid session id: ${id.slice(0, 64)}`);
+  }
+  return id;
+}
+
+/**
  * 获取 session 目录：~/.agent/sessions/<sessionId>/
  */
 function getSessionDir(sessionId: string): string {
-  return path.join(getSessionsRoot(), sessionId);
+  return path.join(getSessionsRoot(), assertSafeSessionId(sessionId));
 }
 
 /**

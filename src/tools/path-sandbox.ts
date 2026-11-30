@@ -35,6 +35,9 @@ const PATH_PARAMS: Record<string, string[]> = {
   read: ['file_path'],
   write: ['file_path'],
   edit: ['file_path'],
+  // 2026-11-30 审计修复：multi_edit 的路径参数是 searchPath（不是 file_path）。
+  // 漏登记 ⇒ 围栏取 args.file_path 为 undefined ⇒ classifyWriteTarget 从未被调用。
+  multi_edit: ['searchPath'],
   grep: ['path'],
   glob: ['path'],
 };

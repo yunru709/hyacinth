@@ -40,7 +40,7 @@ export function parseCommandSegments(command: string): string[][] {
     }
   };
 
-  const SHELL_SPECIAL = new Set(['\\', ' ', '\t', '&', '|', ';']);
+  const SHELL_SPECIAL = new Set(['\\', ' ', '\t', '&', '|', ';', '\n', '\r']);
   for (let i = 0; i < command.length; i++) {
     const ch = command[i];
     if (escaped) { current += ch; escaped = false; continue; }

@@ -98,7 +98,9 @@ export function createPluginApi(options: PluginApiOptions): PluginApi {
     },
 
     registerTool(tool: HostTool): void {
-      toolRegistry.register(tool as Tool);
+      // 2026-11-30 审计修复：必须标 source='plugin'，否则默认 'core' 会与内置工具
+      // 同源 ⇒ overwriteGuard 放行 ⇒ 插件可同名顶掉 bash 等内置工具。
+      toolRegistry.register({ ...tool, source: 'plugin' } as Tool);
       onToolRegister?.(tool.name);
       logger.debug(`registered tool: ${tool.name}`);
     },

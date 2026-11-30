@@ -299,6 +299,7 @@ export class ResilientProvider implements Provider {
         const iterator = innerStream[Symbol.asyncIterator]();
         // 记录最近事件时间，用于 idle race 每次迭代重新计时
         //（有事件产出 → 计时重置；长时间无事件 → 超时抛错）
+        let idleTimer: ReturnType<typeof setTimeout> | undefined;
         for (;;) {
           let lastEventAt = Date.now();
           // 兜底：若底层 iterator 无响应，Promise.race 超时分支必先 settle
@@ -306,7 +307,9 @@ export class ResilientProvider implements Provider {
             ? Promise.race([
                 iterator.next(),
                 new Promise<never>((_resolve, reject) => {
-                  setTimeout(() => {
+                  // 2026-11-30 审计修复：每轮记录定时器句柄，settle 后 clearTimeout；
+                  // 否则旧定时器到点仍会 abort ⇒ 持续吐字的正常长回答在 idleMs 后被砍。
+                  idleTimer = setTimeout(() => {
                     idleTimedOut = true;
                     innerAbort.abort(); // 尽力让底层尽快中断（即使不响应也不阻塞）
                     reject(new Error(
@@ -322,6 +325,12 @@ export class ResilientProvider implements Provider {
             res = await nextOrTimeout;
           } catch (error: unknown) {
             throw error;
+          } finally {
+            // 本轮已 settle（有事件/超时/异常）⇒ 清掉本轮定时器，避免误伤后续输出
+            if (idleTimer !== undefined) {
+              clearTimeout(idleTimer);
+              idleTimer = undefined;
+            }
           }
           lastEventAt = Date.now();
           if (res.done) break;

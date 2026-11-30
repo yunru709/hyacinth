@@ -176,13 +176,17 @@ export class SetupWizard {
       const featureDefaults = features as { orchestratorEnabled: boolean; kbEnabled: boolean };
 
       // Step 5: Confirm
+      // 2026-11-30 审计修复：必须 merge 现有配置（save 是整体覆盖）。
+      // 此前只构造 6 个字段 ⇒ 重跑 setup 会清空 channels（飞书/QQ token）、
+      // safety.allowedTools、models、local、retry 等未涉及配置。
       const config: AgentConfig = {
+        ...(existingConfig ?? {}),
         provider: provider as string,
         model: model as string,
         maxTurns: existingConfig?.maxTurns ?? getDefaultConfig().session.maxTurns,
         maxContext: maxContext as number,
-        bypass: { orchestratorEnabled: featureDefaults.orchestratorEnabled },
-        kb: { enabled: featureDefaults.kbEnabled },
+        bypass: { ...(existingConfig?.bypass ?? {}), orchestratorEnabled: featureDefaults.orchestratorEnabled },
+        kb: { ...(existingConfig?.kb ?? {}), enabled: featureDefaults.kbEnabled },
       };
 
       const confirmed = await this.stepConfirm(config, apiKey);
