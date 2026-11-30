@@ -213,13 +213,19 @@ async function fetchModels(
       throw new ProviderError(`model discovery failed: ${url} (${msg})`, 'network');
     }
     if (!res.ok) {
+      throw discoveryError(url, res.status);
+    }
+    let body: unknown;
+    try {
+      body = (await res.json()) as unknown;
+    } catch {
+      // 非 JSON 响应（网关返回 HTML 错误页等）——按 invalid_request 处理，不崩
       throw new ProviderError(
-        `model discovery failed: ${url} answered ${res.status}`,
-        kindOfStatus(res.status),
+        `model discovery failed: ${url} returned non-JSON response`,
+        'invalid_request',
         { status: res.status },
       );
     }
-    const body = (await res.json()) as unknown;
     return parseModels(protocol, body);
   } finally {
     clearTimeout(timer);
