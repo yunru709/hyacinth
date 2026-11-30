@@ -105,7 +105,7 @@ export class OpenAIProvider implements Provider {
   }
 
   getCapabilities(): ProviderCapabilities {
-    const info = getModelInfo('openai', this.model);
+    const info = resolveModelInfo('openai', this.model, this.modelMeta);
     return {
       toolCalling: true,
       streaming: true,
