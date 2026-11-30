@@ -20,9 +20,11 @@ vitest.config.ts
 node_modules/
 
 # Local model stuff
-libs/
-models/
-adapters/
+# ⚠️ 2026-11-30 修复：必须锚定根目录！无前导 `/` 会匹配任意层级的同名目录，
+# 实测把 dist/generation/adapters/ 整个排除 ⇒ 发布的包启动即 ERR_MODULE_NOT_FOUND。
+/libs/
+/models/
+/adapters/
 
 # Environment
 .env
