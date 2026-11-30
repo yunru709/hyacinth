@@ -103,6 +103,7 @@ export function resolveModelInfo(
       cost: mergeCost(undefined, override.cost),
       status: 'available',
       reasoning: override.reasoning,
+      thinkingLevels: override.thinkingLevels,
     };
   }
 
