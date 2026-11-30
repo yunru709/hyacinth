@@ -44,7 +44,7 @@ tsconfig.tsbuildinfo
 /training/
 
 # .NET 桌面壳：C# 源码 + 开发期入口（npm 包是 node 侧，桌壳从源码仓库构建）
-desktop/
+/desktop/
 hyacinth-desktop.cmd
 
 # IDE / dev config
