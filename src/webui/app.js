@@ -4688,11 +4688,18 @@
       const shown = isCurrent ? modelPick.effort : (m.reasoningEffort || 'medium');
       detail.appendChild(row('思考强度', isCurrent ? '点击切换' : '切换后可调'));
       const grp = el('div', 'model-effort');
+      // 2026-11-30：按模型声明的 thinkingLevels 置灰不支持的档位（off 永远可选）
+      const levels = Array.isArray(m.thinkingLevels) && m.thinkingLevels.length ? new Set(m.thinkingLevels) : null;
       for (const d of EFFORT_DEFS) {
         const b = el('button', 'model-effort-btn' + (d.id === shown ? ' is-active' : ''), d.label);
         b.type = 'button';
         b.dataset.effort = d.id;
-        if (!isCurrent) {
+        const supported = !levels || d.id === 'off' || levels.has(d.id);
+        if (!supported) {
+          b.disabled = true;
+          b.classList.add('is-readonly');
+          b.title = '该模型不支持此档位';
+        } else if (!isCurrent) {
           b.disabled = true;
           b.classList.add('is-readonly');
         } else {
