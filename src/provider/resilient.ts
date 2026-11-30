@@ -81,8 +81,13 @@ export function resolveIdleTimeoutMs(provider: Provider, explicit?: number): num
     if (Number.isFinite(parsed) && parsed >= 0) return parsed;
   }
   // 模型目录可能查不到（自建/新增厂商）→ 保守用非思考值，不因查不到就放任无限等待。
-  const info = getModelInfo(provider.getProviderType(), provider.getModel());
-  return info?.capabilities.thinking ? THINKING_IDLE_TIMEOUT_MS : DEFAULT_IDLE_TIMEOUT_MS;
+  // L1 优先：通道 modelMeta（discover 拿到的 reasoning）覆盖目录判断。
+  const meta = provider.getModelMeta?.();
+  const thinking =
+    meta?.reasoning ??
+    getModelInfo(provider.getProviderType(), provider.getModel())?.capabilities.thinking ??
+    false;
+  return thinking ? THINKING_IDLE_TIMEOUT_MS : DEFAULT_IDLE_TIMEOUT_MS;
 }
 
 export const DEFAULT_CB: CircuitBreakerConfig = {

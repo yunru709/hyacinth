@@ -975,8 +975,10 @@ export class AgentLoop {
       // 已在通道创建时经 applyChannelThinking → provider.setThinking 生效。
       // 全局 `provider.enableThinking` 已删除，此处不再重复设置（原先它会压过通道配置）。
       // 保留 thinkingEnabled 状态供 getTurnInfo/UI 只读展示。
+      // L1 优先：通道 modelMeta（discover 拿到的 reasoning）覆盖目录判断。
+      const modelMeta = this.provider.getModelMeta?.();
       const meta = getModelInfo(this.provider.getProviderType(), this.provider.getModel());
-      this.thinkingEnabled = meta?.reasoningEffort !== undefined;
+      this.thinkingEnabled = modelMeta?.reasoning ?? (meta?.reasoningEffort !== undefined);
     }
 
     // ── Load persisted allowlist from session directory ──

@@ -86,7 +86,10 @@ export function createLlmStage(): StageModule<TurnState, StageServiceMap> {
       // 此处若无条件回写就会把它冲掉（见 tools/runtime-control/provider.ts）。
       const maxOutRaw = configCenter?.get('provider.maxOutputTokens') as number | undefined;
       if (typeof maxOutRaw === 'number') {
-        const modelMax = getModelInfo(activeProvider.getProviderType(), activeProvider.getModel())?.maxOutputTokens ?? 8192;
+        const modelMax =
+          activeProvider.getModelMeta?.()?.maxOutputTokens ??
+          getModelInfo(activeProvider.getProviderType(), activeProvider.getModel())?.maxOutputTokens ??
+          8192;
         const effectiveMaxOut = maxOutRaw > 0 ? maxOutRaw : modelMax;
         activeProvider.setMaxOutputTokens?.(effectiveMaxOut);
       }
