@@ -8,7 +8,7 @@ function walk(dir) {
     const fp = path.join(dir, e.name);
     if (e.isDirectory()) {
       walk(fp);
-    } else if (e.name.includes('.test.')) {
+    } else if (e.name.includes('.test.') || e.name.includes('.probe.')) {
       fs.unlinkSync(fp);
       console.log('Removed:', fp);
     }
