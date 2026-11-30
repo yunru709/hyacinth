@@ -20,6 +20,8 @@ import { toolResultBlocks, toolResultToText } from '../utils/tool-result.js';
 export interface GeminiProviderOptions {
   apiKey?: string;
   model?: string;
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  modelMeta?: ModelMetaOverride;
   /** 自定义端点（代理 / 反代 / 区域端点）—— 覆盖 SDK 默认（内部映射为 SDK 的 baseURL） */
   baseUrl?: string;
   /** 采样参数（temperature / topP → generationConfig） */
