@@ -141,6 +141,75 @@ describe('parseModels：响应体容错', () => {
     expect(parseModels('openai', { data: [] })).toEqual([]);
     expect(parseModels('openai', null)).toEqual([]);
   });
+
+  it('OpenCode/OpenRouter 风格：嵌套 limit + capabilities + cost + modalities', () => {
+    const models = parseModels('openai', {
+      data: [
+        {
+          id: 'big-pickle',
+          name: 'Big Pickle',
+          type: 'chat',
+          modalities: { input: ['text'], output: ['text'] },
+          capabilities: {
+            tools: { supported: true },
+            reasoning: { supported: true },
+            structured_output: true,
+          },
+          limit: { context: 200000, input: 160000, output: 32000 },
+          cost: {
+            text: {
+              input: { price: 0.5, cache: { read: 0.1, write: 0.2 } },
+              output: { price: 1.5 },
+            },
+          },
+        },
+      ],
+    });
+    expect(models[0]).toMatchObject({
+      id: 'big-pickle',
+      contextWindow: 200000,
+      maxOutputTokens: 32000,
+      input: ['text'],
+      tools: true,
+      reasoning: true,
+      structuredOutput: true,
+      cost: { input: 0.5, output: 1.5, cacheRead: 0.1, cacheWrite: 0.2 },
+      type: 'chat',
+    });
+  });
+
+  it('DeepSeek 风格：input_modalities + effort 档位', () => {
+    const models = parseModels('openai', {
+      data: [
+        {
+          id: 'deepseek-flash',
+          name: 'DeepSeek-V4.1-Flash',
+          context_window: 1048576,
+          max_output_tokens: 393216,
+          input_modalities: ['text', 'image'],
+          effort: { supported_levels: ['low', 'high', 'max'], default_level: 'high' },
+        },
+      ],
+    });
+    expect(models[0]).toMatchObject({
+      id: 'deepseek-flash',
+      contextWindow: 1048576,
+      maxOutputTokens: 393216,
+      input: ['text', 'image'],
+      reasoning: true,
+      thinkingLevels: ['low', 'high', 'max'],
+    });
+  });
+
+  it('embedding 模型被过滤（不进选择列表）', () => {
+    const models = parseModels('openai', {
+      data: [
+        { id: 'text-embedding-3-small', type: 'embedding' },
+        { id: 'gpt-4o', type: 'chat' },
+      ],
+    });
+    expect(models.map((m) => m.id)).toEqual(['gpt-4o']);
+  });
 });
 
 describe('discoverModels：成功路径', () => {
