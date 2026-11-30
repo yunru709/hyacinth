@@ -37,6 +37,12 @@ export interface Provider {
   /** 返回当前 Provider 的模型能力描述 */
   getCapabilities?(): ProviderCapabilities;
 
+  /**
+   * 运行时发现的模型元数据（L1；来自 model.discover 的 /models）。
+   * 可选：旧实现不提供时消费点回落 resolveModelInfo / 目录 / 默认值。
+   */
+  getModelMeta?(): ModelMetaOverride | undefined;
+
   /** 返回当前 Provider 的类型标识 */
   getProviderType(): ProviderType;
 
