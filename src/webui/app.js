@@ -2358,7 +2358,7 @@
         const baseUrl = q('[data-ac="baseUrl"]').value.trim();
         const apiKey = q('[data-ac="key"]').value.trim();
         const msgEl = q('[data-ac="message"]');
-        if (!apiKey) { msgEl.textContent = '请先填写 API Key'; return; }
+        // key 可选（2026-11-30）：本地 / 免鉴权服务可留空
         const checked = Array.from(addKeyOverlay.querySelectorAll('[data-ac="models"] input[type="checkbox"]:checked'))
           .map((cb) => cb.value);
         const manualEl = q('[data-ac="manual"]');
