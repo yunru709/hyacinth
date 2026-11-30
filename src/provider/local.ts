@@ -103,6 +103,8 @@ export class LocalProvider implements Provider {
     this.client = new OpenAI({
       apiKey: 'local',
       baseURL: url,
+      // 2026-11-30 审计修复：同构造处 —— 关掉 SDK 内建重试。
+      maxRetries: 0,
     });
   }
 

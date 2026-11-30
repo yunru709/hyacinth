@@ -460,6 +460,9 @@ export class SessionManager {
    * ＋若干待迁移会话，量级很小 ✓
    */
   private resolveExistingDir(sessionId: string): string | null {
+    // 2026-11-30 审计修复：非法 id 直接视为不存在（避免 path.join 规范化出穿越路径）。
+    if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > 128) return null;
+    if (sessionId === '.' || sessionId === '..' || /[\\/\0]/.test(sessionId)) return null;
     let names: string[] = [];
     try {
       names = readdirSync(this.sessionsRoot);
