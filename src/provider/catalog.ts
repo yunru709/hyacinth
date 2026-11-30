@@ -43,6 +43,12 @@ export interface ModelInfo {
   reasoning?: boolean;
   /** 推理/思考强度（仅支持 reasoning 的模型有效） */
   reasoningEffort?: ReasoningEffort;
+  /**
+   * 厂商声明的思考档位（来自 /models 的 effort.supported_levels 等）。
+   * 与 reasoningEffort 的区别：前者是"支持哪些档位"，后者是"默认档位"。
+   * 2026-11-30：L1 discover 数据经此字段透传给 UI（思考档位选择器据此置灰）。
+   */
+  thinkingLevels?: string[];
   /** 模型级思考接线覆盖（优先于厂商级；见 model-types.ts 同名字段说明） */
   thinkingStyle?: string;
   /** 模型级默认采样参数（激活配置/厂商级未覆盖时生效） */
