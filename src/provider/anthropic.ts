@@ -25,6 +25,8 @@ export interface AnthropicProviderOptions {
   baseUrl?: string;
   /** 模型名称，默认 claude-sonnet-5 */
   model?: string;
+  /** 运行时发现的模型元数据（L1；来自 model.discover 的 /models） */
+  modelMeta?: ModelMetaOverride;
   /** 单次请求最大输出 token 数。兼容旧键名 maxTokens。 */
   maxOutputTokens?: number;
   /** @deprecated 使用 maxOutputTokens */
