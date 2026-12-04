@@ -1,0 +1,990 @@
+{
+  "fileCount": 599,
+  "report": [
+    {
+      "name": "any",
+      "total": 72,
+      "topFiles": [
+        [
+          "src/orchestrator/loop-session.ts",
+          16
+        ],
+        [
+          "src/tools/xref/ts-parser.ts",
+          12
+        ],
+        [
+          "src/context/router.ts",
+          8
+        ],
+        [
+          "src/tools/runtime-control/subagent.ts",
+          7
+        ],
+        [
+          "src/registry/tool.registry.ts",
+          5
+        ],
+        [
+          "src/tools/sqlite.ts",
+          5
+        ],
+        [
+          "src/hot-reload/manager.ts",
+          3
+        ],
+        [
+          "src/bypass/orchestrator/index.ts",
+          2
+        ],
+        [
+          "src/gateway/tui.ts",
+          2
+        ],
+        [
+          "src/tools/config.ts",
+          2
+        ],
+        [
+          "src/tools/runtime-control/toggle.ts",
+          2
+        ],
+        [
+          "src/channels/builtin/golden-scenarios.ts",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/bypass/orchestrator/index.ts",
+          "line": 1077,
+          "text": ".filter((b: any) => b?.type === 'text')"
+        },
+        {
+          "file": "src/bypass/orchestrator/index.ts",
+          "line": 1078,
+          "text": ".map((b: any) => b.text)"
+        },
+        {
+          "file": "src/channels/builtin/golden-scenarios.ts",
+          "line": 183,
+          "text": "normalize: (m: any) => GoldenOp | null,"
+        },
+        {
+          "file": "src/companion/companion-state.ts",
+          "line": 63,
+          "text": "export function resolveCompanionState(loop: any): CompanionSnapshot {"
+        },
+        {
+          "file": "src/context/retriever.ts",
+          "line": 259,
+          "text": "function truncateMessageContent(msg: any, maxTokens: number): any {"
+        }
+      ]
+    },
+    {
+      "name": "as-any",
+      "total": 99,
+      "topFiles": [
+        [
+          "src/gateway/runtime-wiring.ts",
+          11
+        ],
+        [
+          "src/orchestrator/loop.ts",
+          10
+        ],
+        [
+          "src/context/router.ts",
+          9
+        ],
+        [
+          "src/world-engine/agent.ts",
+          5
+        ],
+        [
+          "src/kernel/security/guards.ts",
+          4
+        ],
+        [
+          "src/orchestrator/loop-provider.ts",
+          4
+        ],
+        [
+          "src/tools/runtime-control/session.ts",
+          4
+        ],
+        [
+          "src/utils/misc.ts",
+          4
+        ],
+        [
+          "src/world-engine/sim.ts",
+          4
+        ],
+        [
+          "src/bypass/manager.ts",
+          3
+        ],
+        [
+          "src/context/section-resolver.ts",
+          3
+        ],
+        [
+          "src/gateway/tui-channel-cmds.ts",
+          3
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/bypass/manager.ts",
+          "line": 56,
+          "text": "(agent as any).setModelRouter(router);"
+        },
+        {
+          "file": "src/bypass/manager.ts",
+          "line": 76,
+          "text": "(agent as any).setModelRouter(this.modelRouter);"
+        },
+        {
+          "file": "src/bypass/manager.ts",
+          "line": 80,
+          "text": "(agent as any)._manager = this;"
+        },
+        {
+          "file": "src/bypass/orchestrator/index.ts",
+          "line": 1082,
+          "text": "return (content as any).text;"
+        },
+        {
+          "file": "src/channels/plugins/feishu/feishu-channel.ts",
+          "line": 395,
+          "text": "const ctx = (err as any)?.feishuContext as Record<string, unknown> | undefined;"
+        }
+      ]
+    },
+    {
+      "name": "ts-ignore",
+      "total": 1,
+      "topFiles": [
+        [
+          "src/registry/agent.registry.ts",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/registry/agent.registry.ts",
+          "line": 63,
+          "text": "// @ts-expect-error: AgentRegistry 多实例语义 — get() 返回数组，与基类返回值不同，这是有意为之"
+        }
+      ]
+    },
+    {
+      "name": "nonnull",
+      "total": 80,
+      "topFiles": [
+        [
+          "src/tools/xref/manager.ts",
+          37
+        ],
+        [
+          "src/provider/factory-registry.ts",
+          14
+        ],
+        [
+          "src/tools/disk-usage.ts",
+          5
+        ],
+        [
+          "src/tools/python-bridge/executor.ts",
+          4
+        ],
+        [
+          "src/tools/bash.ts",
+          3
+        ],
+        [
+          "src/tools/xref/xref-build.ts",
+          3
+        ],
+        [
+          "src/bypass/orchestrator/index.ts",
+          2
+        ],
+        [
+          "src/orchestrator/loop-tools.ts",
+          2
+        ],
+        [
+          "src/runtime/config-center.ts",
+          2
+        ],
+        [
+          "src/tools/archive.ts",
+          2
+        ],
+        [
+          "src/channels/builtin/ui-protocol-session.ts",
+          1
+        ],
+        [
+          "src/diagnostics/doctor.ts",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/bypass/orchestrator/index.ts",
+          "line": 476,
+          "text": "if (name === 'inject_hint') return selfRef.ref!._handleInjectHint(input);"
+        },
+        {
+          "file": "src/bypass/orchestrator/index.ts",
+          "line": 477,
+          "text": "if (name === 'cluster_assign') return selfRef.ref!._handleClusterAssign(input);"
+        },
+        {
+          "file": "src/channels/builtin/ui-protocol-session.ts",
+          "line": 908,
+          "text": ".then(() => this.loop!.run(msg))"
+        },
+        {
+          "file": "src/diagnostics/doctor.ts",
+          "line": 258,
+          "text": "(db!.prepare('SELECT value FROM meta WHERE key = ?').get(k) as { value?: string } | undefined)?.value ?? '';"
+        },
+        {
+          "file": "src/orchestrator/loop-tools.ts",
+          "line": 442,
+          "text": "const impacts = editedFiles.map(f => ctx.dependencyAnalyzer!.getImpact(f));"
+        }
+      ]
+    },
+    {
+      "name": "empty-catch",
+      "total": 34,
+      "topFiles": [
+        [
+          "src/tools/write.ts",
+          6
+        ],
+        [
+          "src/lifecycle/watchdog.ts",
+          5
+        ],
+        [
+          "src/tools/disk-usage.ts",
+          3
+        ],
+        [
+          "src/tools/edit.ts",
+          3
+        ],
+        [
+          "src/dependency/parser.ts",
+          2
+        ],
+        [
+          "src/orchestrator/loop.ts",
+          2
+        ],
+        [
+          "src/tools/bash.ts",
+          2
+        ],
+        [
+          "src/world-engine/agent.ts",
+          2
+        ],
+        [
+          "src/context/router.ts",
+          1
+        ],
+        [
+          "src/hot-reload/tool-watcher.ts",
+          1
+        ],
+        [
+          "src/orchestrator/loop-cluster.ts",
+          1
+        ],
+        [
+          "src/provider/config.ts",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/context/router.ts",
+          "line": 517,
+          "text": "} catch {}"
+        },
+        {
+          "file": "src/dependency/parser.ts",
+          "line": 65,
+          "text": "try { await fs.access(withExt); return withExt; } catch {}"
+        },
+        {
+          "file": "src/dependency/parser.ts",
+          "line": 71,
+          "text": "try { await fs.access(indexPath); return indexPath; } catch {}"
+        },
+        {
+          "file": "src/hot-reload/tool-watcher.ts",
+          "line": 192,
+          "text": "try { mtimeMap.set(entry.trackingKey, fs.statSync(entry.filePath).mtimeMs); } catch {}"
+        },
+        {
+          "file": "src/lifecycle/watchdog.ts",
+          "line": 55,
+          "text": "`try { Stop-Process -Id $p -Force -ErrorAction Stop } catch {} }; ` +"
+        }
+      ]
+    },
+    {
+      "name": "catch-noop",
+      "total": 85,
+      "topFiles": [
+        [
+          "src/orchestrator/loop-tools.ts",
+          14
+        ],
+        [
+          "src/orchestrator/loop.ts",
+          11
+        ],
+        [
+          "src/mcp/lifecycle.ts",
+          5
+        ],
+        [
+          "src/gateway/tui.ts",
+          4
+        ],
+        [
+          "src/orchestrator/loop-provider.ts",
+          4
+        ],
+        [
+          "src/orchestrator/stages/llm.ts",
+          4
+        ],
+        [
+          "src/supervisor/shutdown.ts",
+          4
+        ],
+        [
+          "src/machine/registry.ts",
+          3
+        ],
+        [
+          "src/memory/session-lock.ts",
+          3
+        ],
+        [
+          "src/agents/delegate-tool.ts",
+          2
+        ],
+        [
+          "src/channels/builtin/http-webhook.ts",
+          2
+        ],
+        [
+          "src/channels/builtin/ui-protocol-session.ts",
+          2
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/agents/delegate-tool.ts",
+          "line": 494,
+          "text": "await fs.utimes(path.join(sessionDir, 'meta.json'), new Date(), new Date()).catch(() => {});"
+        },
+        {
+          "file": "src/agents/delegate-tool.ts",
+          "line": 524,
+          "text": "await fs.utimes(path.join(sessionDir, 'meta.json'), new Date(), new Date()).catch(() => {});"
+        },
+        {
+          "file": "src/agents/goal-reviewer.ts",
+          "line": 181,
+          "text": "await fs.rm(subSessionDir, { recursive: true, force: true }).catch(() => {});"
+        },
+        {
+          "file": "src/channels/builtin/http-webhook.ts",
+          "line": 529,
+          "text": "}).catch(() => {});"
+        },
+        {
+          "file": "src/channels/builtin/http-webhook.ts",
+          "line": 796,
+          "text": "if (sessionRef) sessionRef.close().catch(() => {});"
+        }
+      ]
+    },
+    {
+      "name": "todo",
+      "total": 12,
+      "topFiles": [
+        [
+          "src/machine/flows/todo.ts",
+          2
+        ],
+        [
+          "src/context/cache-strategy.ts",
+          1
+        ],
+        [
+          "src/context/manifest-defaults.ts",
+          1
+        ],
+        [
+          "src/machine/flows/types.ts",
+          1
+        ],
+        [
+          "src/machine/types.ts",
+          1
+        ],
+        [
+          "src/provider/usage-cache.ts",
+          1
+        ],
+        [
+          "src/tools/edit.ts",
+          1
+        ],
+        [
+          "src/tools/write.ts",
+          1
+        ],
+        [
+          "src/tts/engines/online.ts",
+          1
+        ],
+        [
+          "src/utils/code-structure.ts",
+          1
+        ],
+        [
+          "src/world-engine/tools.ts",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/context/cache-strategy.ts",
+          "line": 146,
+          "text": "* TODO: 实现显式路径 — GeminiProvider 在首次调用时预注册 Z1+Z2 为 CachedContent。"
+        },
+        {
+          "file": "src/context/manifest-defaults.ts",
+          "line": 141,
+          "text": "{ name: 'flow_injection',     source: 'runtime:flow',               priority: 1, type: 'runtime', description: 'Flow 步骤注入（bootstrap/TODO/plan 等）' },"
+        },
+        {
+          "file": "src/machine/flows/todo.ts",
+          "line": 33,
+          "text": "* TODO 状态机定义。"
+        },
+        {
+          "file": "src/machine/flows/todo.ts",
+          "line": 160,
+          "text": "/** 向 TODO 计划添加一个执行步骤（仅在 planning 阶段有效） */"
+        },
+        {
+          "file": "src/machine/flows/types.ts",
+          "line": 38,
+          "text": "*  TODO 模式加执行步骤，plan 模式加计划章节，spec 模式不需要。 */"
+        }
+      ]
+    },
+    {
+      "name": "console",
+      "total": 99,
+      "topFiles": [
+        [
+          "src/diagnostics/doctor.ts",
+          21
+        ],
+        [
+          "src/lifecycle-integration.probe.ts",
+          21
+        ],
+        [
+          "src/channels/plugins/feishu/feishu-log-suppressor.ts",
+          7
+        ],
+        [
+          "src/channels/builtin/ui-protocol-session.ts",
+          6
+        ],
+        [
+          "src/gateway/cli.ts",
+          5
+        ],
+        [
+          "src/local-model/download-manager.ts",
+          4
+        ],
+        [
+          "src/automation/runtime.ts",
+          3
+        ],
+        [
+          "src/automation/service.ts",
+          3
+        ],
+        [
+          "src/provider/tool-args-recovery.ts",
+          3
+        ],
+        [
+          "src/utils/tool-link-executions.ts",
+          3
+        ],
+        [
+          "src/gateway/server.ts",
+          2
+        ],
+        [
+          "src/hot-reload/plugin-watcher.ts",
+          2
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/agents/config-loader.ts",
+          "line": 64,
+          "text": "console.warn("
+        },
+        {
+          "file": "src/automation/runtime.ts",
+          "line": 137,
+          "text": "console.warn("
+        },
+        {
+          "file": "src/automation/runtime.ts",
+          "line": 150,
+          "text": "console.warn("
+        },
+        {
+          "file": "src/automation/runtime.ts",
+          "line": 171,
+          "text": "console.error(`[automation] 规则 \"${rule.name}\"(${rule.id}) 执行异常: ${msg}`);"
+        },
+        {
+          "file": "src/automation/service.ts",
+          "line": 75,
+          "text": "console.error('[automation] 派发失败:', (err as Error).message);"
+        }
+      ]
+    },
+    {
+      "name": "sync-io",
+      "total": 608,
+      "topFiles": [
+        [
+          "src/diagnostics/doctor.ts",
+          21
+        ],
+        [
+          "src/memory/companion-session.ts",
+          21
+        ],
+        [
+          "src/local-model/download-manager.ts",
+          18
+        ],
+        [
+          "src/tools/runtime-control/companion.ts",
+          18
+        ],
+        [
+          "src/bypass/orchestrator/index.ts",
+          17
+        ],
+        [
+          "src/gateway/cli.ts",
+          17
+        ],
+        [
+          "src/mcp/install-manager.ts",
+          14
+        ],
+        [
+          "src/tts/voice-dir.ts",
+          14
+        ],
+        [
+          "src/update/releases.ts",
+          14
+        ],
+        [
+          "src/gateway/tui.ts",
+          13
+        ],
+        [
+          "src/supervisor/protocol.ts",
+          13
+        ],
+        [
+          "src/update/install.ts",
+          13
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/automation/store.ts",
+          "line": 73,
+          "text": "raw = fs.readFileSync(p, 'utf8');"
+        },
+        {
+          "file": "src/automation/store.ts",
+          "line": 137,
+          "text": "fs.mkdirSync(path.dirname(p), { recursive: true });"
+        },
+        {
+          "file": "src/automation/store.ts",
+          "line": 139,
+          "text": "fs.writeFileSync(p, JSON.stringify(file, null, 2) + '\\n', 'utf8');"
+        },
+        {
+          "file": "src/bootstrap.ts",
+          "line": 26,
+          "text": "if (!fs.existsSync(pointerFile)) return null;"
+        },
+        {
+          "file": "src/bootstrap.ts",
+          "line": 27,
+          "text": "const pointer = JSON.parse(fs.readFileSync(pointerFile, 'utf-8')) as Partial<BootstrapPointer>;"
+        }
+      ]
+    },
+    {
+      "name": "setinterval",
+      "total": 16,
+      "topFiles": [
+        [
+          "src/lifecycle/stall-detector.ts",
+          2
+        ],
+        [
+          "src/schedule/scheduler.ts",
+          2
+        ],
+        [
+          "src/automation/time-source.ts",
+          1
+        ],
+        [
+          "src/channels/plugins/clawbot/clawbot-channel.ts",
+          1
+        ],
+        [
+          "src/channels/plugins/clawbot/clawbot-typing.ts",
+          1
+        ],
+        [
+          "src/gateway/tui.ts",
+          1
+        ],
+        [
+          "src/lifecycle/manager.ts",
+          1
+        ],
+        [
+          "src/lifecycle/watchdog.ts",
+          1
+        ],
+        [
+          "src/orchestrator/auto-supervisor.ts",
+          1
+        ],
+        [
+          "src/ui-protocol/domains/stt.ts",
+          1
+        ],
+        [
+          "src/ui-protocol/domains/tts.ts",
+          1
+        ],
+        [
+          "src/ui-protocol/transport/ws.ts",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/automation/time-source.ts",
+          "line": 173,
+          "text": "timer = setInterval(() => void tick(), tickMs);"
+        },
+        {
+          "file": "src/channels/plugins/clawbot/clawbot-channel.ts",
+          "line": 267,
+          "text": "this.dailyCheckTimer = setInterval(() => {"
+        },
+        {
+          "file": "src/channels/plugins/clawbot/clawbot-typing.ts",
+          "line": 66,
+          "text": "this.keepaliveTimer = setInterval(() => this.fire(TYPING_STATUS.TYPING), interval);"
+        },
+        {
+          "file": "src/gateway/tui.ts",
+          "line": 2799,
+          "text": "const checkExitInterval = setInterval(() => {"
+        },
+        {
+          "file": "src/lifecycle/manager.ts",
+          "line": 320,
+          "text": "this.healthTimer = setInterval(async () => {"
+        }
+      ]
+    },
+    {
+      "name": "addevent",
+      "total": 16,
+      "topFiles": [
+        [
+          "src/tts/engines/breeze-server.ts",
+          4
+        ],
+        [
+          "src/watch/probes/port.ts",
+          3
+        ],
+        [
+          "src/gateway/cli.ts",
+          2
+        ],
+        [
+          "src/lifecycle/manager.ts",
+          2
+        ],
+        [
+          "src/orchestrator/loop.ts",
+          1
+        ],
+        [
+          "src/provider/resilient.ts",
+          1
+        ],
+        [
+          "src/runtime/config-center.ts",
+          1
+        ],
+        [
+          "src/tools/bash.ts",
+          1
+        ],
+        [
+          "src/watch/probes/http.ts",
+          1
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/gateway/cli.ts",
+          "line": 388,
+          "text": "srv.once('error', () => resolve(true));"
+        },
+        {
+          "file": "src/gateway/cli.ts",
+          "line": 389,
+          "text": "srv.once('listening', () => srv.close(() => resolve(false)));"
+        },
+        {
+          "file": "src/lifecycle/manager.ts",
+          "line": 359,
+          "text": "this.proc.once('exit', () => {"
+        },
+        {
+          "file": "src/lifecycle/manager.ts",
+          "line": 363,
+          "text": "this.proc.once('error', () => {"
+        },
+        {
+          "file": "src/orchestrator/loop.ts",
+          "line": 2331,
+          "text": "process.once('SIGINT', onSigInt);"
+        }
+      ]
+    },
+    {
+      "name": "jsonparse",
+      "total": 156,
+      "topFiles": [
+        [
+          "src/orchestrator/loop-session.ts",
+          7
+        ],
+        [
+          "src/gateway/cli.ts",
+          6
+        ],
+        [
+          "src/provider/tool-args-recovery.ts",
+          6
+        ],
+        [
+          "src/channels/plugins/feishu/feishu-event.ts",
+          5
+        ],
+        [
+          "src/memory/session.ts",
+          4
+        ],
+        [
+          "src/tools/json-edit.ts",
+          4
+        ],
+        [
+          "src/bypass/orchestrator/index.ts",
+          3
+        ],
+        [
+          "src/knowledge/structured-store.ts",
+          3
+        ],
+        [
+          "src/local-model/llamacpp-provider.ts",
+          3
+        ],
+        [
+          "src/schedule/scheduler-session-adapter.ts",
+          3
+        ],
+        [
+          "src/supervisor/protocol.ts",
+          3
+        ],
+        [
+          "src/update/releases.ts",
+          3
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/agents/config-loader.ts",
+          "line": 90,
+          "text": "const config: AgentsConfigFile = JSON.parse(content);"
+        },
+        {
+          "file": "src/agents/delegate-tool.ts",
+          "line": 212,
+          "text": "const meta: SubSessionMeta = JSON.parse(metaRaw);"
+        },
+        {
+          "file": "src/agents/delegate-tool.ts",
+          "line": 564,
+          "text": "const msg = JSON.parse(line);"
+        },
+        {
+          "file": "src/agents/goal-reviewer.ts",
+          "line": 81,
+          "text": "const msg = JSON.parse(lines[i]!) as { role?: string; content?: unknown };"
+        },
+        {
+          "file": "src/agents/goal-reviewer.ts",
+          "line": 113,
+          "text": "const obj = JSON.parse(text.slice(start, end + 1)) as {"
+        }
+      ]
+    },
+    {
+      "name": "throw-string",
+      "total": 0,
+      "topFiles": [],
+      "samples": []
+    },
+    {
+      "name": "proc-env",
+      "total": 73,
+      "topFiles": [
+        [
+          "src/provider/factory-registry.ts",
+          23
+        ],
+        [
+          "src/provider/compatible.ts",
+          4
+        ],
+        [
+          "src/test-setup.ts",
+          3
+        ],
+        [
+          "src/tts/cosyvoice-deps.ts",
+          3
+        ],
+        [
+          "src/ui/theme.ts",
+          3
+        ],
+        [
+          "src/channels/builtin/http-webhook.ts",
+          2
+        ],
+        [
+          "src/channels/builtin/ui-protocol-session.ts",
+          2
+        ],
+        [
+          "src/env/env-collector.ts",
+          2
+        ],
+        [
+          "src/gateway/tui-format.ts",
+          2
+        ],
+        [
+          "src/logging/logger.ts",
+          2
+        ],
+        [
+          "src/memory/session.ts",
+          2
+        ],
+        [
+          "src/provider/anthropic.ts",
+          2
+        ]
+      ],
+      "samples": [
+        {
+          "file": "src/channels/builtin/http-webhook.ts",
+          "line": 107,
+          "text": "|| process.env.HYACINTH_API_KEY"
+        },
+        {
+          "file": "src/channels/builtin/http-webhook.ts",
+          "line": 108,
+          "text": "|| process.env.AGENT_API_KEY"
+        },
+        {
+          "file": "src/channels/builtin/ui-protocol-session.ts",
+          "line": 569,
+          "text": "const envBreeze = String(process.env.BREEZE_API_KEY || '');"
+        },
+        {
+          "file": "src/channels/builtin/ui-protocol-session.ts",
+          "line": 570,
+          "text": "const envTts = String(process.env.TTS_API_KEY || '');"
+        },
+        {
+          "file": "src/diagnostics/doctor.ts",
+          "line": 73,
+          "text": "const cp = process.env.CODEPAGE || '';"
+        }
+      ]
+    },
+    {
+      "name": "client-in-src",
+      "total": 0,
+      "topFiles": [],
+      "samples": []
+    }
+  ]
+}
