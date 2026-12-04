@@ -1,11 +1,10 @@
-﻿# A1 · 核心循环（loop.ts + stages/*）审查报告
+# A1 · 核心循环（loop.ts + stages/*）审查报告
 
 ## 结论摘要
 
-1. **主链路（input→bypass→context→llm→tools→finalize）骨架清晰，但 driver 侧的"状态回读"是假的收敛**：stages 用 `{...state}` 产出新对象，`runTurn`/`_runInternal` 再逐个字段手工拷回 30+ 个 `this.*` 私有字段，声明式 `TurnState` 只做了"半程"——真正的可变状态仍在 loop 实例上，漏拷即静默回退（未崩溃）。
-2. **用户中断（Ctrl+C / interrupt()）不能打断正在执行的工具**：`ToolExecContext.abortController` 在 `makeToolExecContext()` 里取值时恒为 `null`（`_runInternal` 先 `this.abortController = null` 只在 finally；但 `makeStageCtx`/`makeToolExecContext` 在 turn 期间读的是 `this.abortController`——需核实见 P0-2），且 `ToolExecutor.execute` 用的是**自建的超时 controller**，外部的 abort 信号从未传入。中断只停 LLM 流，工具（bash/子进程）继续跑。
-3. **中断后 `stop` 事件不落盘**：`_runInternal` 的 catch 里 `throw error`，`finalStopReason` 只在 while 内 break 时设置；中断路径如果异常穿透（工具/流抛 AbortError 以外的错），会话状态停在"半个 turn"，`turnRecorder.endTurn` 也已执行（finalize 是正常返回路径，不在此列）。
-
+1. **中断链路是假的**：`ToolExecutor.execute`（tools/executor.ts:43-51）自建超时 controller，外部 abort 信号从不传入；`interrupt()`/Ctrl+C 只能中断 LLM 流。正在跑的 bash/子进程会跑满默认 300s，结果照常写回一个已作废的回合。中断发生在 `runTurn` 内部时，stop 事件还会被记成 `end_turn`（loop.ts:2640），门链（hard 模式）甚至能把已中止的回合改判继续。
+2. **主链路骨架清晰，但 `TurnState` 是半个收敛**：stages 用 `{...state}` 传递，loop 再手工拷回 30+ 个 `this.*`；声明式 `reads/writes` 只做注释级契约、无运行时断言，漏拷即静默回退。`ctx.config()` 恒返回 `{}`（loop.ts:2909）——内核层留了一个"静默读空配置"的口子。
+3. **熔断与无进展检测存在盲区**：`maxTurns` 未归一化（0/-1 立即停，NaN 永不停）；`tools` 阶段 `toolCalled: true` 与执行结果无关，全部被权限/沙箱/风暴拒绝时 idle 检测永不触发，只能撞 `maxTurns`；`hasPendingToolCalls` 判据恒真，`router.filterHistory` 是死路径。
 ## 0. 范围与方法
 
 - 范围：`src/orchestrator/loop.ts`（3251 行）、`src/orchestrator/stages/{input,bypass,context,llm,tools,finalize}.ts`（约 1389 行）。
@@ -141,7 +140,7 @@
 - 建议：`endTurn` 移到 `_runInternal` 的 `finally`，并给 finalize 返回一个 `ended` 标记避免重复。
 - 置信度：已证实（finalize 只在正常 runTurn 返回时执行）。
 
-### [P1-6] `_runInternal` 的 `while(true)` 缺少"意外 continue 路径"的兜底——`result.stop` 为 false 且 `toolCalled` 为 false 但 `flowStillActive` 为 false 时，靠 idle_loop 兜底（3 轮），但 `checkTextLoop` 的反射消息会**每次**追加一条 user 消息
+### [P1-6] `checkTextLoop` 只追加反思消息，不直接产生终止判据
 
 - 位置：`src/orchestrator/loop.ts:3189-3204`
 - 证据：
@@ -213,32 +212,6 @@
 - 位置：`src/orchestrator/loop.ts:3195-3201`；影响与 `_runInternal` 的 postTurn 反查 `for i... if (m.role==='user' && text) { postUserInput = text; break; }`（L2717-2726）冲突：postTurn 取到的 `postUserInput` 会是反射消息，而不是真实用户输入。
 - 建议：反射消息用 `system` 或独立事件类型。
 
-## 3. 结构性意见
-
-1. **`TurnState` 是"半途收敛"**：stages 之间用不可变 `{...state}` 传递，但 loop 侧仍持有 65 个可变字段并手工同步。真正的问题是 loop 的字段即"会话状态"的唯一真源，stages 只是它的投影。建议把 `SessionState` 作为 loop 持有的单一对象，`TurnState` 只承载**迭代内**产物，且 loop 不拥有 `history/currentSummary` 等跨回合字段。
-2. **"单一写者"做得对，但异常路径漏了**：stop 事件单一写者（L2685）是好结构，但 catch 直接 throw。建议引入 `finally` 的"终态补齐"（见 P1-1）。
-3. **阶段性状态校验缺一层**：`stage-registry` 只校验 id，`pipeline` 只校验 `reads/writes` 是注释级契约（无运行时断言）。建议 dev 模式下 `runSlot` 对 stage 返回值做"writes 声明字段确实在返回对象里"的断言。
-4. **`makeStageCtx` 每轮 new 但 `sessionDir` 是 set 到 stageServices 里的全局表**：`this.stageServices.set('sessionDir', this.sessionDir)` 在 runTurn 开头；多会话共用一个 loop 实例时（`sharedLoop`）会串。需确认 `sharedLoop` 语义（`config-schema.ts:73` 有 `sharedLoop?: boolean`）。
-5. **工具执行与主循环的耦合点（abort）本应是最薄的一层，却是最松的一层**：见 P0-1。
-
-## 4. 明确的"不是问题"（查过确认合理）
-
-- `process.once('SIGINT')` + `finally { process.removeListener('SIGINT', onSigInt) }`：配对完整（L2331/L2853），不会累积监听器。
-- `run()` 用 `_runMutex` 串行化同一 loop 的多回合：正确，且 `finally` 复位 `turnActive`。
-- `stop 事件单一写者`：L2685 `if (finalStopReason)` 之后的 `appendEvent(...).catch` 处理了写入失败，不阻断主流程。
-- `llm.ts` 的 Buffer/Stream 消费循环中 `ctx.signal?.aborted` 检查在循环头，配合 provider 的 `createStream(messages, tools, signal)` 能中断 LLM 流本身（signal 传入 createStream 已核实，L98）。
-- `finalize` 的判停顺序（goalStatus → suspendStatus → sayStatus → toolCalled）与注释一致，逻辑正确。
-- `stages/llm.ts` 的 thinking-only 泄漏防护（L334-341）条件 `toolCalls.length === 0` 已覆盖工具轮，正确。
-
-## 5. 未覆盖 / 需人判断
-
-- `LoopGuard.checkTextOutput/escalated` 的实际阈值，以及 `checkTextLoop` 与 `idleTurnLimit` 的联动（P1-6 的严重度取决于此）。
-- `turn-recorder.ts` 的 `recordPreState` 是否 await、`endTurn` 幂等性（影响 P1-5）。
-- `context.ts` 全文：`contextDirty` / `uncompressedMsgs` 是否被 loop 使用（P1-7 的"断链"判断）。
-- `stageServices.set('sessionDir')` 在多会话 `sharedLoop` 下的并发安全。
-- `Provider.createStream` 内部对 signal 的消费程度（是否只 abort fetch 而不 abort SDK 的 stream reader）。
-
-
 ### [P1-9] `context.ts` 后台压缩的 Promise 链在跨调用边界上持有**已被替换的** `history`：失败无人接、且完成结果会覆盖更晚的历史
 
 - 位置：`src/orchestrator/stages/context.ts:367-369`、`:505-540`（Step 2 异步分支）、`:515-520`（替换逻辑在 Step 1）
@@ -256,7 +229,7 @@
 - 建议：压缩结果应带"基于第 N 行"的版本号，`store.replace` 前校验磁盘当前行数 ≥ 基线，否则放弃或合并；`pendingCompression` 在发起处挂 `.catch(() => null)` 保证不逃逸。
 - 置信度：疑似（并发覆盖需 sessionDir 共享/重启才触发；unhandledRejection 需确认发起处是否有 catch —— 本轮未读到 Step 2 的赋值处，标记待验）。
 
-### [P1-10] `checkTextLoop` 的反射消息是 `user` 角色，污染"最后一条用户消息"判定
+### [P1-10] 反射消息以 `user` 角色落盘，下一轮被当作"用户新输入"重新注入（与 P2-4 同源，此处补全链路证据）
 
 - 位置：`src/orchestrator/loop.ts:3195-3201`（写入）、`:2717-2727`（postTurn 反查）、`input.ts:40-45`（input 阶段反查）
 - 证据：
@@ -297,7 +270,7 @@
 - 建议：改名为 `everUsedTools`，或真正实现"尾部是否悬空 tool_use"（检查 raw 末尾连续 tool_result 是否对应未回填的 tool_use）。当前语义下 `filterHistory` 是死路径，应删掉或明确默认行为。
 - 置信度：已证实（判据源码 + 两处消费点）。
 
-### [P1-13] `_runInternal` 的 `while(true)` 大循环里每轮都 `await this.statsManager.increment(...)`（同步式 IO 串行），且 `bypassManager.postTurn` 在迭代中 await
+### [P1-13] 每轮 `await statsManager.increment(...)` 串行落盘；回合级 `bypassManager.postTurn` 阻塞 `run()` 返回
 
 - 位置：`src/orchestrator/loop.ts:2614`、`:2636`、`:2743`
 - 证据：
@@ -311,3 +284,137 @@
 - 影响：`statsManager.increment` 每轮一次磁盘写（若内部是读-改-写则 O(n) 且竞态）；回合级 `postTurn` await 意味着"用户消息处理完成"要等旁路 Agent 的完整审查跑完 ⇒ 渠道侧响应延迟（注释 2794-2796 已承认 backfill 会"拖住 loop.run 的 resolve"）。这是**响应时间与旁路质量耦合**。
 - 建议：回合级 postTurn 改为后台队列（已有 `postTurn` 的后台形态？需确认），或设定硬超时。
 - 置信度：疑似（需 statsManager.increment 实现确认是否真落盘；postTurn 的耗时取决于旁路 Agent 实现）。
+
+## 3. 结构性意见
+
+1. **`TurnState` 是"半途收敛"**：stages 之间用不可变 `{...state}` 传递，但 loop 侧仍持有 65 个可变字段并手工同步。真正的问题是 loop 的字段即"会话状态"的唯一真源，stages 只是它的投影。建议把 `SessionState` 作为 loop 持有的单一对象，`TurnState` 只承载**迭代内**产物，且 loop 不拥有 `history/currentSummary` 等跨回合字段。
+2. **"单一写者"做得对，但异常路径漏了**：stop 事件单一写者（L2685）是好结构，但 catch 直接 throw。建议引入 `finally` 的"终态补齐"（见 P1-1）。
+3. **阶段性状态校验缺一层**：`stage-registry` 只校验 id，`pipeline` 只校验 `reads/writes` 是注释级契约（无运行时断言）。建议 dev 模式下 `runSlot` 对 stage 返回值做"writes 声明字段确实在返回对象里"的断言。
+4. **`makeStageCtx` 每轮 new 但 `sessionDir` 是 set 到 stageServices 里的全局表**：`this.stageServices.set('sessionDir', this.sessionDir)` 在 runTurn 开头；多会话共用一个 loop 实例时（`sharedLoop`）会串。需确认 `sharedLoop` 语义（`config-schema.ts:73` 有 `sharedLoop?: boolean`）。
+5. **工具执行与主循环的耦合点（abort）本应是最薄的一层，却是最松的一层**：见 P0-1。
+
+## 4. 明确的"不是问题"（查过确认合理）
+
+- `process.once('SIGINT')` + `finally { process.removeListener('SIGINT', onSigInt) }`：配对完整（L2331/L2853），不会累积监听器。
+- `run()` 用 `_runMutex` 串行化同一 loop 的多回合：正确，且 `finally` 复位 `turnActive`。
+- `stop 事件单一写者`：L2685 `if (finalStopReason)` 之后的 `appendEvent(...).catch` 处理了写入失败，不阻断主流程。
+- `llm.ts` 的 Buffer/Stream 消费循环中 `ctx.signal?.aborted` 检查在循环头，配合 provider 的 `createStream(messages, tools, signal)` 能中断 LLM 流本身（signal 传入 createStream 已核实，L98）。
+- `finalize` 的判停顺序（goalStatus → suspendStatus → sayStatus → toolCalled）与注释一致，逻辑正确。
+- `stages/llm.ts` 的 thinking-only 泄漏防护（L334-341）条件 `toolCalls.length === 0` 已覆盖工具轮，正确。
+
+## 2.5 补充发现（第二批取样）
+
+- `LoopGuard.checkTextOutput/escalated` 的实际阈值，以及 `checkTextLoop` 与 `idleTurnLimit` 的联动（P1-6 的严重度取决于此）。
+- `turn-recorder.ts` 的 `recordPreState` 是否 await、`endTurn` 幂等性（影响 P1-5）。
+- `context.ts` 全文：`contextDirty` / `uncompressedMsgs` 是否被 loop 使用（P1-7 的"断链"判断）。
+- `stageServices.set('sessionDir')` 在多会话 `sharedLoop` 下的并发安全。
+- `Provider.createStream` 内部对 signal 的消费程度（是否只 abort fetch 而不 abort SDK 的 stream reader）。
+
+
+
+
+### [P1-14] 会话统计口径不一致：`getTurnInfo` 的 `turnCount` 有两个真源（`stats.turn_count` 与 `currentTurn`），UI 状态栏会跳变
+
+- 位置：`src/orchestrator/loop.ts:1088`、`:2223`；`src/gateway/tui-session-cmds.ts:72`
+- 证据：
+  ```ts
+  // loop.ts:2223 —— 每回合结束事件
+  this.outputHandler?.onEvent?.('message.turn_info', this.getTurnInfo(this.currentTurn ?? 0, 0));
+  // tui-session-cmds.ts:72 —— 状态栏刷新
+  refreshStatus(getLoop().getTurnInfo(newStats.turn_count ?? 0, newStats.current_context_tokens ?? 0));
+  ```
+- 影响：`currentTurn` 是 loop 实例级迭代号（永不重置，注释 L2574-2575 自述），`stats.turn_count` 是持久化累计且每轮 `increment` 再 +1（L2614）⇒ 同一语义被两条路径以不同频率刷新，UI 会在"迭代号"与"回合数"之间跳变；重启后两者更是从不同起点走。
+- 建议：`getTurnInfo` 的参数语义显式化（iteration vs turn），状态栏只读其中一个真源。
+- 置信度：已证实（两处调用点 + stats 自增）。
+
+### [P1-15] `updatePlanProgress` 原地改写 `Plan`，且仅凭"工具名出现在 step.selectedTools"就把步骤标 completed
+
+- 位置：`src/orchestrator/planner.ts`（`updatePlanProgress`）；调用点 `src/orchestrator/stages/tools.ts:60`
+- 证据：
+  ```ts
+  updatePlanProgress(plan: Plan, toolName: string): Plan {
+    for (const step of plan.steps) {
+      if (step.status !== 'pending' && step.status !== 'in_progress') continue;
+      if (step.selectedTools.includes(toolName)) { (step as { status: string }).status = 'completed'; break; }
+    }
+    return plan;
+  }
+  ```
+- 影响：① 原地改写传入对象（`activePlan` 是 loop 引用），`{...state, activePlan}` 的"不可变"是假的；若 plan 已落盘（plan-store），错误进度会被保存。② 同一工具出现在多个 step 时只会标第一个 `break`，且一次调用 ≠ 步骤完成 ⇒ 进度虚高。③ `(step as { status: string })` 是类型逃逸。
+- 建议：按 `step.id` 匹配而不是工具名；拷贝后修改；status 用判别联合。
+- 置信度：已证实。
+
+### [P2-5] `recentToolNames` 每批覆盖而非累积，字段名与语义不符
+
+- 位置：`src/orchestrator/stages/tools.ts:56`（`const recentToolNames = toolCalls.map((tc) => tc.name);`），回读 `loop.ts:3153`
+- 影响：`turn-state.ts:208` 注释为"近期工具调用（bypass preTurn 参考）"，`loop.ts:2736` 的 `toolCallsThisTurn` 也读它 ⇒ 只看到**本轮最后一批**工具，跨批历史丢失。
+- 建议：改名 `lastToolBatch`，或按环形窗口累积。
+- 置信度：已证实（唯一赋值点）。
+
+### [P2-6] `turnCacheFrom` 用数组下标做窗口起点，与 `CACHE_TURNS_MAX=200` 的环形裁剪冲突
+
+- 位置：`src/orchestrator/loop.ts:2249`、`:3127`、`:3139`；`src/orchestrator/stages/llm.ts:44`、`onUsage` 内 `splice`
+- 证据：
+  ```ts
+  this.turnCacheFrom = this.cacheTurns.length;   // 回合开始：记下标
+  ...
+  turns: [...this.cacheTurns],                    // llm 阶段拷贝
+  ...
+  this.cacheTurns = lt.cacheStats.turns;          // 回读整表（已按 200 裁剪）
+  ```
+- 影响：会话超过 200 条缓存记录后，`slice(turnCacheFrom)` 的起点已失效 ⇒ 回合均值窗口错位或为空。
+- 建议：窗口起点用记录时间戳/id，而不是下标；或固定容量环形缓冲 + 写指针。
+- 置信度：已证实（代码路径）；触发需单会话累计 > 200 轮 LLM 迭代。
+
+### [P2-7] `applyGoalGate` 里 `saveGoalState(...)` 的调用既未 await 也未 catch
+
+- 位置：`src/orchestrator/loop.ts`（applyGoalGate 内：`this.goalState.nudges++; saveGoalState(this.sessionDir, this.goalState);`）
+- 影响：若 `saveGoalState` 是 async，则未被 await ⇒ 未处理 rejection（`node --unhandled-rejections=throw` 下进程退出）；若是同步写，则在门链里做同步 IO。
+- 建议：确认签名后显式 `await`/`.catch()`。
+- 置信度：疑似（需读 `src/orchestrator/goal.ts` 的 `saveGoalState` 实现，本轮未覆盖）。
+
+## 6. 终止原因枚举（穷尽性核查）
+
+`finalStopReason` 的全部取值（grep 源码）：`interrupted`(L2564)、`end_turn`（finalize 默认）、`goal_achieved`、`suspended`、`say_submitted`、`say_failed`、`idle_loop`、`max_turns`、`loop_guard`；门链中间态 `verification_pending`/`evidence_pending`/`goal_pending` 是 `stop=false`，不落盘；截断续写 `length`/`max_tokens`/`incomplete` 改判继续，也不落盘。
+
+- **问题 A**：全部是散落字符串字面量，`TurnState.stopReason` 类型是 `string | undefined`，没有 union。新增出口不会有任何编译期提醒去更新 UI/回放/自动化桥。
+- **问题 B**：`interrupted` 只在 while 头部（L2462）被采信；`runTurn` 内部中断最终走 L2640 `result.stopReason ?? 'end_turn'` ⇒ **中断被记成 end_turn**（见 P1-16）。
+- **问题 C**：`resolveStopGates` 不感知中断，硬模式门链可把已中止的回合拽回继续（见 P1-17）。
+
+### [P1-16] 用户中断在正常路径上被记录成 `end_turn`
+
+- 位置：`src/orchestrator/loop.ts:2462`（唯一采信点）、`:2640-2643`、`:1080-1085`
+- 证据：
+  ```ts
+  if (this.interrupted) { ... finalStopReason = 'interrupted'; break; }        // 2462，只在 while 头
+  if (result.stop) { finalStopReason = result.stopReason ?? 'end_turn'; break; } // 2640
+  ```
+  llm 阶段吞掉 AbortError（`isAbortError` 分支不重抛，llm.ts:253-260）⇒ finalize 给出 stop=true ⇒ 走 2640，`interrupted` 再没机会被读到。
+- 影响：回放/统计/自动化桥无法区分"用户中止"与"自然结束"。
+- 建议：L2640 前先判 `this.interrupted` 并强制 reason；或让 llm 阶段在中断时返回专属 stopReason。
+- 置信度：已证实（控制流直读）。
+
+### [P1-17] `resolveStopGates` 不感知中断，硬模式门链可把已中止的回合改判继续
+
+- 位置：`src/orchestrator/loop.ts:2564-2570`、`:3213-3260`
+- 证据：
+  ```ts
+  if (result.stop) {
+    result = await this.resolveStopGates(result);
+    if (wasTentativeStop && !result.stop) idleTurnCount = 0;
+  }
+  ```
+  `applyVerificationGate` / `applyEvidenceGate` 在 `mode==='hard'` 时返回 `{ stop:false }`。
+- 影响：中断后的回合被注入一条验证/证据提示并继续循环 ⇒ 下一轮 `runTurn` 照常 `createStream`（无中断前置检查）。当前能"自愈"只因 `this.abortController` 仍是同一个已 abort 的实例（finally 才置 null），请求立即失败——依赖副作用而非显式逻辑。
+- 建议：门链入口 `if (this.interrupted) return result;`；`runTurn` 开头加中断短路。
+- 置信度：已证实。
+
+## 7. 建议补的测试（具体行为）
+
+1. 中断 × 工具：`interrupt()` 后断言 `ToolExecutor.execute` 拿到的 signal 已 aborted、结果文案是"用户取消"而非"超时"（P0-1）。
+2. 中断 × stop 事件：在 `runTurn` 内部中断，断言落盘 `stop.reason === 'interrupted'`（P1-16）。
+3. `maxTurns` 边界：`0 / -1 / Infinity / NaN` 四种取值下 `run` 的终止行为（P1-2）。
+4. 全拒工具轮：一批工具全被 `beforeToolExecute` 剔除，断言 N 轮后以 `idle_loop` 终止（P1-11）。
+5. 异步压缩 × 切会话/重启：Step 2 发起后台压缩后立即 `switchSession`，断言 `store.replace` 不丢新行（P1-9）。
+6. 反射消息污染：构造 `checkTextOutput` 返回 `{loop:true}` 且 `escalated=false`，断言下一轮 `input` 的 `userInput` 不是反射文本（P1-10）。
+7. 契约回读：给 context 阶段新增一个 `TurnState` 写入字段而 loop 侧不回读，断言 dev 模式 pipeline 报错（P1-7 修复目标）。
