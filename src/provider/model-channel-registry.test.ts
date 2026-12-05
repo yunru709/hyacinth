@@ -364,8 +364,20 @@ describe('scoped provider 缓存（熔断器不再空转）', () => {
     spy.mockRestore();
   });
 
-  it('同一 role + userId 复用同一实例（熔断状态可跨调用累积）', () => {
+  /**
+   * 夹具里 buildFromLegacy 把 compression 指向 default ⇒ 必须指回自身：
+   * `channelName === DEFAULT_CHANNEL` 时 createScopedProvider 返回**裸实例**
+   * （不包 ResilientProvider），而 spy 每次返回同一个 fakeProvider ⇒
+   * a===b 恒成立，缓存有没有生效都测不出来（假绿）。
+   */
+  function newScopedRegistry(): ModelChannelRegistry {
     const registry = newRegistry();
+    registry.setRoleMapping('compression', 'compression');
+    return registry;
+  }
+
+  it('同一 role + userId 复用同一实例（熔断状态可跨调用累积）', () => {
+    const registry = newScopedRegistry();
     const a = registry.createScopedProvider('compression', 'u1');
     const b = registry.createScopedProvider('compression', 'u1');
     expect(a).not.toBeNull();
@@ -373,7 +385,7 @@ describe('scoped provider 缓存（熔断器不再空转）', () => {
   });
 
   it('不同 userId 得到不同实例（DeepSeek KVCache 隔离语义不变）', () => {
-    const registry = newRegistry();
+    const registry = newScopedRegistry();
     const a = registry.createScopedProvider('compression', 'u1');
     const b = registry.createScopedProvider('compression', 'u2');
     expect(a).not.toBeNull();
@@ -382,10 +394,7 @@ describe('scoped provider 缓存（熔断器不再空转）', () => {
   });
 
   it('通道配置变更后缓存失效（返回新实例）', () => {
-    const registry = newRegistry();
-    // 夹具里 buildFromLegacy 把 compression 指向 default ⇒ 先显式指回自身，
-    // 否则 setChannelModel('compression') 改的不是 createScopedProvider 读的那个 cfg。
-    registry.setRoleMapping('compression', 'compression');
+    const registry = newScopedRegistry();
     const a = registry.createScopedProvider('compression', 'u1');
     // setChannelModel 默认 persist ⇒ 替换 config.channels[name] 对象 ⇒ 引用比较失效
     registry.setChannelModel('compression', 'deepseek', 'new-model');
@@ -394,7 +403,7 @@ describe('scoped provider 缓存（熔断器不再空转）', () => {
   });
 
   it('resetChannelModel 显式清缓存（该方法不替换 config 对象）', () => {
-    const registry = newRegistry();
+    const registry = newScopedRegistry();
     const a = registry.createScopedProvider('compression', 'u1');
     registry.resetChannelModel('compression');
     const b = registry.createScopedProvider('compression', 'u1');
