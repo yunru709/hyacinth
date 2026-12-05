@@ -749,10 +749,20 @@ export class ModelChannelRegistry {
     // DEFAULT_USER_ID 全局池（静默共池，最难归因）。现在任何一级都不会退到全局池。
     const effectiveUserId =
       userId && userId.trim() ? userId : cfg.userId || derivedUserId(role);
+    // 缓存命中：同一 (role, userId) 且通道配置对象未变 ⇒ 复用实例。
+    // 这修复了「熔断器永远攒不到阈值」：此前每次调用都新建 ResilientProvider
+    // （failureCount=0 / cbState='closed'），连续失败永远开不了闸。
+    // 同时复用 SDK client / TLS 连接池（压缩/旁路高频调用不再每次握手）。
+    const cacheKey = `${role}::${effectiveUserId}`;
+    const cached = this.scopedProviders.get(cacheKey);
+    if (cached && cached.cfg === cfg) return cached.provider;
+
     const instance = this.createChannelProviderFromConfig(`scoped:${role}`, { ...cfg, userId: effectiveUserId });
     if (!instance) return null;
     // 与常规通道一致：非 main 通道包弹性层（重试+熔断）
-    return channelName === DEFAULT_CHANNEL ? instance : new ResilientProvider(instance);
+    const wrapped = channelName === DEFAULT_CHANNEL ? instance : new ResilientProvider(instance);
+    this.scopedProviders.set(cacheKey, { provider: wrapped, cfg });
+    return wrapped;
   }
 
   // ── Internal ─────────────────────────────────────────────────────
