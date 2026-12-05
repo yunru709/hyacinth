@@ -92,7 +92,6 @@ import type { RuntimeConfigCenter } from '../runtime/config-center.js';
 import { LoopGuard, isMutating, ToolGuard } from '../repair/loop-guard.js';
 import { deriveDangerousTools } from '../tools/side-effect.js';
 import { ToolResultBuffer } from '../tools/result-buffer.js';
-import { sanitizeToolResult } from '../tools/injection-filter.js';
 import { channelKeyOf, getRouterByName } from '../context/profiles.js';
 import type { IContextRouter } from '../context/router.js';
 import { NormalRouter } from '../context/router.js';
