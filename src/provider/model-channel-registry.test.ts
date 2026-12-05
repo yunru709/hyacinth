@@ -337,3 +337,46 @@ describe('applyChannelThinking 档位翻译', () => {
     expect(() => applyChannelThinking({}, 'high')).not.toThrow();
   });
 });
+
+/**
+ * scoped provider 缓存（2026-12-05）。
+ *
+ * 修复前：`createScopedProvider` 每次调用都新建底层 provider + 包一层新的
+ * `ResilientProvider` ⇒ 熔断器每次从 closed 起步，连续失败永远攒不到阈值
+ * （形同不存在），且压缩/旁路高频调用每次付一次 SDK client + TLS 成本。
+ */
+describe('scoped provider 缓存（熔断器不再空转）', () => {
+  it('同一 role + userId 复用同一实例（熔断状态可跨调用累积）', () => {
+    const registry = newRegistry();
+    const a = registry.createScopedProvider('compression', 'u1');
+    const b = registry.createScopedProvider('compression', 'u1');
+    expect(a).not.toBeNull();
+    expect(a).toBe(b);
+  });
+
+  it('不同 userId 得到不同实例（DeepSeek KVCache 隔离语义不变）', () => {
+    const registry = newRegistry();
+    const a = registry.createScopedProvider('compression', 'u1');
+    const b = registry.createScopedProvider('compression', 'u2');
+    expect(a).not.toBeNull();
+    expect(b).not.toBeNull();
+    expect(a).not.toBe(b);
+  });
+
+  it('通道配置变更后缓存失效（返回新实例）', () => {
+    const registry = newRegistry();
+    const a = registry.createScopedProvider('compression', 'u1');
+    // setChannelModel 默认 persist ⇒ 替换 config.channels[name] 对象 ⇒ 引用比较失效
+    registry.setChannelModel('compression', 'deepseek', 'new-model');
+    const b = registry.createScopedProvider('compression', 'u1');
+    expect(b).not.toBe(a);
+  });
+
+  it('resetChannelModel 显式清缓存（该方法不替换 config 对象）', () => {
+    const registry = newRegistry();
+    const a = registry.createScopedProvider('compression', 'u1');
+    registry.resetChannelModel('compression');
+    const b = registry.createScopedProvider('compression', 'u1');
+    expect(b).not.toBe(a);
+  });
+});
