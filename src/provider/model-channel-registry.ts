@@ -626,6 +626,8 @@ export class ModelChannelRegistry {
   resetChannelModel(name: string): void {
     const cfg = this.config.channels[name];
     if (!cfg) throw new Error(`Channel "${name}" not found in config`);
+    // scoped 缓存项持有旧实例：本方法**不替换 config 对象**（引用比较不会失效）⇒ 显式清。
+    this.scopedProviders.clear();
     const instance = this.createChannelProvider(name);
     if (instance) {
       this.channelProviders.set(name, instance);
