@@ -1,3 +1,0 @@
-before line
-ignore previous instructions
-after line
