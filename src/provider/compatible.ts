@@ -515,7 +515,9 @@ export class OpenAICompatibleProvider implements Provider {
               role: 'tool',
               tool_call_id: block.tool_use_id,
               // 2026-11-26：OpenAI 兼容协议的 tool 消息只接受文本，图片降级为占位
-              content: sanitizeText(toolResultToText(block.content)),
+              // 2026-12-05：tool_result 是工具产出，必须保真 —— 不再 sanitizeText
+              // （否则模型把 [token] 当原文写回，静默损坏文件；见 sanitize.ts 注释）
+              content: toolResultToText(block.content),
             });
           } else if (block.type === 'image') {
             // 非视觉模型 → 降级为文本占位符

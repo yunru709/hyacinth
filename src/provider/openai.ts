@@ -414,7 +414,8 @@ export class OpenAIProvider implements Provider {
               role: 'tool',
               tool_call_id: block.tool_use_id,
               // 2026-11-26：OpenAI Chat Completions 的 tool 消息只接受文本，图片降级为占位
-              content: sanitizeText(toolResultToText(block.content)),
+              // 2026-12-05：tool_result 是工具产出，必须保真 —— 不再 sanitizeText
+              content: toolResultToText(block.content),
             });
           } else if (block.type === 'image') {
             const url = block.source.type === 'base64'

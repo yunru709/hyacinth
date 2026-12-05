@@ -320,7 +320,8 @@ export class LocalProvider implements Provider {
               role: 'tool',
               tool_call_id: block.tool_use_id,
               // 2026-11-26：本地后端的 OpenAI 兼容 tool 消息只接受文本，图片降级为占位
-              content: sanitizeText(toolResultToText(block.content)),
+              // 2026-12-05：tool_result 是工具产出，必须保真 —— 不再 sanitizeText
+              content: toolResultToText(block.content),
             });
           } else if (block.type === 'image') {
             // 仅视觉模型发送图片。LocalProvider 默认为非视觉，视图片为文本占位

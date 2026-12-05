@@ -480,11 +480,13 @@ export class AnthropicProvider implements Provider {
 
         case 'tool_result': {
           // 2026-11-26：Anthropic 原生支持 tool_result 携带图片块（TextBlockParam | ImageBlockParam）。
-          // 字符串路径保持原样；数组路径逐块 sanitize（文本清洗、图片原样透传）。
+          // 2026-12-05：tool_result 是工具产出，必须保真 —— 字符串与文本块都不再 sanitizeText
+          // （否则模型把 [token] 当原文写回，静默损坏文件；见 sanitize.ts 注释）。
+          // 这里只做结构转换（内部块 → Anthropic block），不改写内容。
           const trContent = typeof block.content === 'string'
-            ? sanitizeText(block.content)
+            ? block.content
             : block.content.map((b) => (b.type === 'text'
-                ? { type: 'text' as const, text: sanitizeText(b.text) }
+                ? { type: 'text' as const, text: b.text }
                 : b as unknown as Anthropic.ImageBlockParam));
           result.push({
             type: 'tool_result' as const,

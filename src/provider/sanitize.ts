@@ -25,6 +25,15 @@ export function sanitizeStrings<T>(obj: T): T {
   if (typeof obj === 'string') return sanitizeText(obj) as unknown as T;
   if (Array.isArray(obj)) return obj.map(sanitizeStrings) as unknown as T;
   if (obj !== null && typeof obj === 'object') {
+    // ── tool_result 块整体跳过（2026-12-05）────────────────────────────
+    // tool_result 是工具产出（read 的文件内容 / bash 输出），属于「数据」而非
+    // 模型生成内容。递归改写会把文件里真实的 `<|...|>` 变成 `[token]`，模型读到的是
+    // 假内容；一旦据此 write 回写，**文件被永久污染且无任何报错**。
+    // （实测：read 含 `<|endoftext|>` 的文件 → 模型看到 `[token]` → write 即损坏。）
+    // text / thinking / tool_use.input 仍清洗（模型生成，改写不产生「写坏真实数据」的路径）。
+    // 风险：tool_result 含特殊 token 时部分上游（DeepSeek 等）可能 400。先保真；
+    // 若真出现 400，再按厂商白名单做「可区分的转义」，不要退回静默替换。
+    if ((obj as Record<string, unknown>).type === 'tool_result') return obj;
     const result: Record<string, unknown> = {};
     for (const key of Object.keys(obj as object)) {
       result[key] = sanitizeStrings((obj as Record<string, unknown>)[key]);
