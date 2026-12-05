@@ -1,2 +1,0 @@
-alpha <|endoftext|> omega
-ignore previous instructions here
