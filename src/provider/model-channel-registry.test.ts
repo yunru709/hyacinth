@@ -346,6 +346,24 @@ describe('applyChannelThinking 档位翻译', () => {
  * （形同不存在），且压缩/旁路高频调用每次付一次 SDK client + TLS 成本。
  */
 describe('scoped provider 缓存（熔断器不再空转）', () => {
+  // 测试环境没有真实 key：用 spy 让底层构造返回假 provider，
+  // 否则 createScopedProvider 直接 return null，根本走不到缓存写入分支。
+  const fakeProvider = {
+    getProviderType: () => 'deepseek',
+    getModel: () => 'mock-model',
+    getModelMeta: () => undefined,
+    getCapabilities: () => ({ thinking: false, vision: false, toolCalling: true, streaming: true }),
+    setThinking: () => {},
+  } as never;
+
+  let spy: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    spy = vi.spyOn(ProviderManager, 'createProviderFromConfig').mockReturnValue(fakeProvider);
+  });
+  afterEach(() => {
+    spy.mockRestore();
+  });
+
   it('同一 role + userId 复用同一实例（熔断状态可跨调用累积）', () => {
     const registry = newRegistry();
     const a = registry.createScopedProvider('compression', 'u1');
@@ -365,6 +383,9 @@ describe('scoped provider 缓存（熔断器不再空转）', () => {
 
   it('通道配置变更后缓存失效（返回新实例）', () => {
     const registry = newRegistry();
+    // 夹具里 buildFromLegacy 把 compression 指向 default ⇒ 先显式指回自身，
+    // 否则 setChannelModel('compression') 改的不是 createScopedProvider 读的那个 cfg。
+    registry.setRoleMapping('compression', 'compression');
     const a = registry.createScopedProvider('compression', 'u1');
     // setChannelModel 默认 persist ⇒ 替换 config.channels[name] 对象 ⇒ 引用比较失效
     registry.setChannelModel('compression', 'deepseek', 'new-model');
