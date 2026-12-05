@@ -212,6 +212,22 @@ export class ModelChannelRegistry {
    */
   private channelFailures: Map<string, string> = new Map();
 
+  /**
+   * scoped 实例缓存（2026-12-05）。
+   *
+   * 背景：`createScopedProvider` 此前每次调用都新建底层 provider + 包一层新的
+   * `ResilientProvider` ⇒ ① 熔断器每次从 closed 起步，连续失败永远攒不到阈值
+   * （形同不存在）；② 压缩/旁路这类高频调用每次付一次 SDK client + TLS/连接成本。
+   *
+   * 现在按 (role, effectiveUserId) 缓存：同一调用方复用同一实例（熔断生效、连接复用），
+   * 不同 userId 仍是不同实例（DeepSeek KVCache 隔离语义不变）。
+   *
+   * 失效：缓存项带创建时的 `cfg` 引用，`createScopedProvider` 每次比对 —— 配置对象
+   * 被替换（setChannelModel / initializeChannels / reload / buildFromLegacy）即自动失效；
+   * `resetChannelModel` 不换对象，故显式 clear()。
+   */
+  private scopedProviders: Map<string, { provider: Provider; cfg: ChannelConfig }> = new Map();
+
   constructor(cwd?: string) {
     // P-Config 收敛：项目级配置已取消，统一只读全局 ~/.agent/model-channels.json。
     // 构造参数 cwd 保留仅为调用方兼容，不再用于定位任何项目级文件。
