@@ -489,10 +489,16 @@ export class OpenAICompatibleProvider implements Provider {
         if (toolCalls.length > 0) {
           assistantMsg.tool_calls = toolCalls;
         }
-        // DeepSeek V4 等思考模型要求所有 assistant 消息必须带 reasoning_content
-        // 参考 OpenClaw: ensureDeepSeekV4AssistantReasoningContent
-        // 但当 assistant 只有 tool_calls 时，不添加 reasoning_content
-        // 因为 DeepSeek 不接受 tool_calls + reasoning_content 的组合
+        // DeepSeek 思考模型的 reasoning_content 回传规则存在**两种矛盾口径**（2026-12-05 标注）：
+        //   ① 本处原注释（源自 OpenClaw）：assistant 只有 tool_calls 时不能带
+        //      reasoning_content —— "DeepSeek 不接受该组合"；
+        //   ② DeepSeek 官方文档（Thinking Mode）：带 tools 的请求，reasoning_content
+        //      **必须完整回传**，即使某一轮没有调用工具，否则 API 可能 400。
+        // 二者矛盾且**未实测**（报告 3.3.2 亦只给到文档口径）。当前实现是主路径安全的
+        // 分支：有 thinking 就回传；无 thinking 且无 tool_calls 补空串；
+        // 无 thinking 且有 tool_calls 省略字段。
+        // 实测后二选一：若 ② 成立（该分支 400）⇒ 把 else if 改成无条件补 ''；
+        // 若 ① 成立 ⇒ 保持现状。**改之前必须先打真请求验证，别凭文档改。**
         if (reasoningContent !== undefined) {
           (assistantMsg as unknown as Record<string, unknown>).reasoning_content = reasoningContent;
         } else if (toolCalls.length === 0) {
